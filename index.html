@@ -427,7 +427,7 @@ function boot(){
   ge('LW').style.display='none';ge('AW').style.display='block';
   var role=ROLES[S.user.role]||ROLES.viewer;
   ge('hav').textContent=S.user.avatar||'👤';ge('hn').textContent=S.user.name;
-  var now=new Date();S.hrY=now.getFullYear();S.hrM=now.getMonth();
+  loadLocal();var now=new Date();S.hrY=now.getFullYear();S.hrM=now.getMonth();
   ge('hr2').textContent=role.name+' • '+gC().wn;
   buildTabs();sync();
 }
@@ -467,19 +467,37 @@ function goTab(tab){
 }
 
 // ── SYNC ───────────────────────────────────────
+function saveLocal(){ls('ob_products',S.products);ls('ob_ops',S.ops);ls('ob_staff',S.staff);}
+function loadLocal(){S.products=lg('ob_products',[]);S.ops=lg('ob_ops',[]);S.staff=lg('ob_staff',[]);}
+
 function sync(){
   var btn=ge('sb');btn.classList.add('spin');
   var cfg=gC();
   if(cfg.url){
-    fetch(cfg.url+'?action=getAll').then(function(r){return r.json();})
-      .then(function(d){if(d.products)S.products=d.products;if(d.history)S.ops=d.history;if(d.staff)S.staff=d.staff;})
-      .catch(function(){demoData();})
+    fetch(cfg.url+'?action=getAll')
+      .then(function(r){return r.json();})
+      .then(function(d){
+        // Only overwrite local if server has real data
+        if(d.products&&d.products.length>0)S.products=d.products;
+        if(d.history&&d.history.length>0)S.ops=d.history;
+        if(d.staff&&d.staff.length>0)S.staff=d.staff;
+        // If Sheets empty but local has data → push local up to Sheets
+        if((!d.products||d.products.length===0)&&S.products.length>0)
+          S.products.forEach(function(p){push2('saveProduct',p);});
+        if((!d.history||d.history.length===0)&&S.ops.length>0)
+          S.ops.forEach(function(o){push2('saveOperation',o);});
+        if((!d.staff||d.staff.length===0)&&S.staff.length>0)
+          S.staff.forEach(function(s){push2('saveStaff',s);});
+        saveLocal();
+      })
+      .catch(function(){toast2('⚠️ Ulanish xatosi — lokal ma\'lumotlar',1);})
       .then(function(){done();});
-  }else{demoData();done();}
+  }else{loadLocal();if(!S.products.length&&!S.ops.length)demoData();done();}
   function done(){btn.classList.remove('spin');render(S.tab);var r=ROLES[S.user&&S.user.role]||ROLES.viewer;ge('hr2').textContent=r.name+' • '+gC().wn;}
 }
 function demoData(){if(!S.products.length)S.products=JSON.parse(JSON.stringify(DEMO_P));if(!S.ops.length)S.ops=JSON.parse(JSON.stringify(DEMO_O));if(!S.staff.length)S.staff=JSON.parse(JSON.stringify(DEMO_S));}
 function push2(action,payload){var cfg=gC();if(!cfg.url)return;fetch(cfg.url,{method:'POST',body:JSON.stringify(Object.assign({action:action},payload)),headers:{'Content-Type':'application/json'}}).catch(function(){});}
+
 
 // ── RENDER ─────────────────────────────────────
 function render(tab){
@@ -993,9 +1011,9 @@ function saveP(pid){
   var name=(ge('fnm')||{value:''}).value.trim();if(!name){toast2('❌ Nom kiriting',1);return;}
   var p={id:pid||'P'+Date.now(),name:name,cat:(ge('fct')||{value:''}).value.trim(),qty:parseInt((ge('fqt')||{value:0}).value)||0,unit:(ge('fun')||{value:'dona'}).value,minQty:parseInt((ge('fmn')||{value:10}).value)||gC().thr,icon:(ge('fic')||{value:'📦'}).value.trim()||'📦'};
   if(pid){for(var i=0;i<S.products.length;i++){if(S.products[i].id===pid){S.products[i]=p;break;}}}else S.products.unshift(p);
-  push2('saveProduct',p);cM('M1');render('prod');toast2('✅ Mahsulot saqlandi');
+  push2('saveProduct',p);saveLocal();cM('M1');render('prod');toast2('✅ Mahsulot saqlandi');
 }
-function delP(pid){S.products=S.products.filter(function(p){return p.id!==pid;});cM('M1');render('prod');toast2('🗑️ O\'chirildi');}
+function delP(pid){S.products=S.products.filter(function(p){return p.id!==pid;});saveLocal();cM('M1');render('prod');toast2('🗑️ O\'chirildi');}
 function saveO(){
   var product=(ge('fpr')||{value:''}).value,qty=parseInt((ge('fqt')||{value:0}).value);
   if(!product){toast2('❌ Mahsulot tanlang',1);return;}
@@ -1004,12 +1022,12 @@ function saveO(){
   var op={id:'H'+Date.now(),type:S.opType,product:product,qty:qty,user:S.user.login,date:td(),note:(ge('fno')||{value:''}).value.trim()};
   S.ops.unshift(op);
   S.products.forEach(function(p){if(p.name===product){p.qty+=S.opType==='kirim'?qty:-qty;if(p.qty<0)p.qty=0;}});
-  push2('saveOperation',op);cM('M1');render(S.tab);toast2(S.opType==='kirim'?'✅ Kirim saqlandi':'✅ Chiqim saqlandi');
+  push2('saveOperation',op);saveLocal();cM('M1');render(S.tab);toast2(S.opType==='kirim'?'✅ Kirim saqlandi':'✅ Chiqim saqlandi');
 }
 function saveSt(){
   var name=(ge('fnm')||{value:''}).value.trim();if(!name){toast2('❌ Ism kiriting',1);return;}
   var s={id:'S'+Date.now(),name:name,role:(ge('frl')||{value:'Omborchi'}).value,level:(ge('flv')||{value:'Oddiy'}).value,phone:(ge('fph')||{value:''}).value.trim()};
-  S.staff.unshift(s);push2('saveStaff',s);cM('M1');render('stf');toast2('✅ Xodim qo\'shildi');
+  S.staff.unshift(s);push2('saveStaff',s);saveLocal();cM('M1');render('stf');toast2('✅ Xodim qo\'shildi');
 }
 function sOT(t){S.opType=t;ge('obi').className='ogb'+(t==='kirim'?' ain':'');ge('obo').className='ogb'+(t==='chiqim'?' aout':'');}
 
