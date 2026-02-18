@@ -496,7 +496,16 @@ function sync(){
   function done(){btn.classList.remove('spin');render(S.tab);var r=ROLES[S.user&&S.user.role]||ROLES.viewer;ge('hr2').textContent=r.name+' • '+gC().wn;}
 }
 function demoData(){if(!S.products.length)S.products=JSON.parse(JSON.stringify(DEMO_P));if(!S.ops.length)S.ops=JSON.parse(JSON.stringify(DEMO_O));if(!S.staff.length)S.staff=JSON.parse(JSON.stringify(DEMO_S));}
-function push2(action,payload){var cfg=gC();if(!cfg.url)return;fetch(cfg.url,{method:'POST',body:JSON.stringify(Object.assign({action:action},payload)),headers:{'Content-Type':'application/json'}}).catch(function(){});}
+function push2(action,payload){
+  var cfg=gC();if(!cfg.url)return;
+  // Use 'text/plain' to avoid CORS preflight — Apps Script reads postData.contents regardless
+  fetch(cfg.url,{
+    method:'POST',
+    mode:'no-cors',
+    body:JSON.stringify(Object.assign({action:action},payload)),
+    headers:{'Content-Type':'text/plain'}
+  }).catch(function(){});
+}
 
 
 // ── RENDER ─────────────────────────────────────
@@ -1056,26 +1065,18 @@ window.onload=function(){
 </script>
 
 <pre id="gsCode" style="display:none">// ═══════════════════════════════════════════════════════════════
-//  OmborBot — Google Apps Script (Backend)
-//  Versiya: 2.0  |  Muallif: OmborBot
+//  OmborBot — Google Apps Script (Backend) v3.0
 // ───────────────────────────────────────────────────────────────
 //  O'RNATISH:
-//  1. Google Sheets oching (yangi yoki mavjud)
-//  2. Extensions → Apps Script → bu kodni joylashtiring
-//  3. Deploy → New deployment → Web app
+//  1. Google Sheets → Extensions → Apps Script
+//  2. Bu kodni joylashtiring, eski kodni o'chiring
+//  3. Birinchi marta: setupSheets() funksiyasini ishga tushiring
+//  4. Deploy → New deployment → Web app
 //     - Execute as: Me
 //     - Who has access: Anyone
-//  4. URL ni nusxa oling → OmborBot Sozlamalar bo'limiga kiriting
+//  5. URL ni Sozlamalar bo'limiga kiriting
 // ═══════════════════════════════════════════════════════════════
 
-// ── JSON RESPONSE ────────────────────────────────────────────────
-function json(data) {
-  return ContentService
-    .createTextOutput(JSON.stringify(data))
-    .setMimeType(ContentService.MimeType.JSON);
-}
-
-// ── SHEET NAMES ─────────────────────────────────────────────────
 var SHEETS = {
   products:   'Mahsulotlar',
   operations: 'Harakatlar',
@@ -1083,175 +1084,148 @@ var SHEETS = {
   attendance: 'Davomat'
 };
 
-// ── COLUMN DEFINITIONS ──────────────────────────────────────────
 var COLS = {
-  products:   ['id', 'name', 'cat', 'qty', 'unit', 'icon', 'minQty'],
-  operations: ['id', 'type', 'product', 'qty', 'user', 'date', 'note'],
-  staff:      ['id', 'name', 'role', 'level', 'phone'],
-  attendance: ['date', 'login', 'status', 'timeIn', 'timeOut', 'note']
+  products:   ['id','name','cat','qty','unit','icon','minQty'],
+  operations: ['id','type','product','qty','user','date','note'],
+  staff:      ['id','name','role','level','phone'],
+  attendance: ['date','login','status','timeIn','timeOut','note']
 };
 
-// ── GET: fetch all data ──────────────────────────────────────────
+// ── RESPONSE HELPER ─────────────────────────────────────────────
+function ok(data) {
+  return ContentService
+    .createTextOutput(JSON.stringify(data))
+    .setMimeType(ContentService.MimeType.JSON);
+}
+
+// ── GET ─────────────────────────────────────────────────────────
 function doGet(e) {
   try {
-    var action = e.parameter.action || 'getAll';
+    var action = (e.parameter &amp;&amp; e.parameter.action) ? e.parameter.action : 'getAll';
 
-    if (action === 'getAll') {
-      return json(getAllData());
-    }
+    if (action === 'getAll')         return ok(getAllData());
+    if (action === 'getProducts')    return ok({ products: readSheet(SHEETS.products, COLS.products) });
+    if (action === 'getOperations')  return ok({ history:  readSheet(SHEETS.operations, COLS.operations) });
+    if (action === 'getAttendance')  return ok(getAttendanceAll());
 
-    if (action === 'getAttendance') {
-      var month = e.parameter.month || ''; // e.g. "2024-01"
-      return json(getAttendance(month));
-    }
-
-    if (action === 'getProducts') {
-      return json({ products: getSheetData(SHEETS.products, COLS.products) });
-    }
-
-    if (action === 'getOperations') {
-      return json({ history: getSheetData(SHEETS.operations, COLS.operations) });
-    }
-
-    return json({ error: 'Unknown action: ' + action });
-
-  } catch (err) {
-    return json({ error: err.toString() });
+    return ok({ error: 'Unknown action: ' + action });
+  } catch(err) {
+    return ok({ error: err.toString() });
   }
 }
 
-// ── POST: save data ──────────────────────────────────────────────
+// ── POST ────────────────────────────────────────────────────────
 function doPost(e) {
   try {
-    var data = JSON.parse(e.postData.contents);
-    var action = data.action;
+    var body = e.postData ? e.postData.contents : '{}';
+    var d = JSON.parse(body);
+    var action = d.action;
 
-    if (action === 'saveProduct')    return json(saveProduct(data));
-    if (action === 'deleteProduct')  return json(deleteProduct(data));
-    if (action === 'saveOperation')  return json(saveOperation(data));
-    if (action === 'saveStaff')      return json(saveStaff(data));
-    if (action === 'deleteStaff')    return json(deleteStaff(data));
-    if (action === 'saveAttendance') return json(saveAttendance(data));
-    if (action === 'bulkAttendance') return json(bulkAttendance(data));
+    if (action === 'saveProduct')    return ok(saveProduct(d));
+    if (action === 'deleteProduct')  return ok(deleteRow(SHEETS.products, d.id));
+    if (action === 'saveOperation')  return ok(saveOperation(d));
+    if (action === 'saveStaff')      return ok(saveStaff(d));
+    if (action === 'deleteStaff')    return ok(deleteRow(SHEETS.staff, d.id));
+    if (action === 'saveAttendance') return ok(saveAttendance(d));
+    if (action === 'bulkAttendance') return ok(bulkAttendance(d));
 
-    return json({ error: 'Unknown action: ' + action });
-
-  } catch (err) {
-    return json({ error: err.toString() });
+    return ok({ error: 'Unknown action: ' + action });
+  } catch(err) {
+    return ok({ error: err.toString() });
   }
 }
 
-// ── GET ALL DATA ─────────────────────────────────────────────────
-function getAllData() {
-  return {
-    products:   getSheetData(SHEETS.products,   COLS.products),
-    history:    getSheetData(SHEETS.operations, COLS.operations),
-    staff:      getSheetData(SHEETS.staff,       COLS.staff),
-    attendance: getAttendanceAll()
-  };
-}
-
-// ── READ SHEET → array of objects ───────────────────────────────
-function getSheetData(sheetName, keys) {
+// ── READ SHEET ──────────────────────────────────────────────────
+function readSheet(sheetName, keys) {
   var ss = SpreadsheetApp.getActiveSpreadsheet();
   var sheet = ss.getSheetByName(sheetName);
   if (!sheet) return [];
 
-  var values = sheet.getDataRange().getValues();
-  if (values.length &lt;= 1) return []; // only header
+  var last = sheet.getLastRow();
+  if (last &lt;= 1) return [];
 
-  return values.slice(1).map(function(row) {
+  var values = sheet.getRange(2, 1, last - 1, keys.length).getValues();
+  var result = [];
+  values.forEach(function(row) {
+    if (row[0] === '' || row[0] === null) return;
     var obj = {};
-    keys.forEach(function(key, i) {
-      var val = row[i];
-      // Convert numbers back to number type
-      obj[key] = (val === '' || val === null || val === undefined) ? '' : val;
-    });
-    return obj;
-  }).filter(function(obj) {
-    // Skip empty rows
-    return obj[keys[0]] !== '';
+    keys.forEach(function(key, i) { obj[key] = row[i] === null ? '' : row[i]; });
+    result.push(obj);
   });
+  return result;
 }
 
-// ── GET SHEET (or create if missing) ────────────────────────────
-function getOrCreateSheet(name, headers) {
+// ── GET ALL ─────────────────────────────────────────────────────
+function getAllData() {
+  return {
+    products:   readSheet(SHEETS.products,   COLS.products),
+    history:    readSheet(SHEETS.operations, COLS.operations),
+    staff:      readSheet(SHEETS.staff,      COLS.staff),
+    attendance: getAttendanceAll()
+  };
+}
+
+// ── GET OR CREATE SHEET ─────────────────────────────────────────
+function getSheet(name, headers) {
   var ss = SpreadsheetApp.getActiveSpreadsheet();
   var sheet = ss.getSheetByName(name);
   if (!sheet) {
     sheet = ss.insertSheet(name);
     sheet.appendRow(headers);
-    // Style header row
-    var headerRange = sheet.getRange(1, 1, 1, headers.length);
-    headerRange.setBackground('#1a1a2e');
-    headerRange.setFontColor('#00dfb4');
-    headerRange.setFontWeight('bold');
     sheet.setFrozenRows(1);
+    var hRange = sheet.getRange(1, 1, 1, headers.length);
+    hRange.setBackground('#0d1421');
+    hRange.setFontColor('#00dfb4');
+    hRange.setFontWeight('bold');
   }
   return sheet;
 }
 
-// ── FIND ROW BY ID ───────────────────────────────────────────────
-function findRowById(sheet, id, colIndex) {
-  colIndex = colIndex || 0;
-  var values = sheet.getDataRange().getValues();
-  for (var i = 1; i &lt; values.length; i++) {
-    if (String(values[i][colIndex]) === String(id)) return i + 1; // 1-based row
+// ── FIND ROW BY ID ──────────────────────────────────────────────
+function findById(sheet, id) {
+  var last = sheet.getLastRow();
+  if (last &lt; 2) return -1;
+  var ids = sheet.getRange(2, 1, last - 1, 1).getValues();
+  for (var i = 0; i &lt; ids.length; i++) {
+    if (String(ids[i][0]) === String(id)) return i + 2;
   }
   return -1;
+}
+
+// ── DELETE ROW BY ID ────────────────────────────────────────────
+function deleteRow(sheetName, id) {
+  var sheet = SpreadsheetApp.getActiveSpreadsheet().getSheetByName(sheetName);
+  if (!sheet) return { status: 'ok' };
+  var row = findById(sheet, id);
+  if (row &gt; 0) sheet.deleteRow(row);
+  return { status: 'ok', deleted: id };
 }
 
 // ════════════════════════════════════════════════════════════════
 //  PRODUCTS
 // ════════════════════════════════════════════════════════════════
-
 function saveProduct(d) {
-  var sheet = getOrCreateSheet(SHEETS.products, COLS.products);
-  var row = [
-    d.id, d.name, d.cat || '',
-    Number(d.qty) || 0,
-    d.unit || 'dona',
-    d.icon || '📦',
-    Number(d.minQty) || 10
-  ];
-
-  var existing = findRowById(sheet, d.id);
+  var sheet = getSheet(SHEETS.products, COLS.products);
+  var row = [d.id, d.name, d.cat||'', Number(d.qty)||0, d.unit||'dona', d.icon||'📦', Number(d.minQty)||10];
+  var existing = findById(sheet, d.id);
   if (existing &gt; 0) {
     sheet.getRange(existing, 1, 1, row.length).setValues([row]);
   } else {
     sheet.appendRow(row);
   }
-
   return { status: 'ok', id: d.id };
 }
 
-function deleteProduct(d) {
-  var sheet = getOrCreateSheet(SHEETS.products, COLS.products);
-  var rowIdx = findRowById(sheet, d.id);
-  if (rowIdx &gt; 0) sheet.deleteRow(rowIdx);
-  return { status: 'ok', deleted: d.id };
-}
-
 // ════════════════════════════════════════════════════════════════
-//  OPERATIONS (HARAKATLAR)
+//  OPERATIONS
 // ════════════════════════════════════════════════════════════════
-
 function saveOperation(d) {
-  var sheet = getOrCreateSheet(SHEETS.operations, COLS.operations);
-
-  // Check duplicate
-  var existing = findRowById(sheet, d.id);
-  if (existing &gt; 0) return { status: 'ok', skipped: true };
-
-  sheet.appendRow([
-    d.id, d.type, d.product,
-    Number(d.qty) || 0,
-    d.user, d.date, d.note || ''
-  ]);
-
-  // Update product quantity in Mahsulotlar sheet
-  updateProductQty(d.product, d.type, Number(d.qty));
-
+  var sheet = getSheet(SHEETS.operations, COLS.operations);
+  // Skip duplicates
+  if (findById(sheet, d.id) &gt; 0) return { status: 'ok', skipped: true };
+  sheet.appendRow([d.id, d.type, d.product, Number(d.qty)||0, d.user, d.date, d.note||'']);
+  // Update product qty
+  updateProductQty(d.product, d.type, Number(d.qty)||0);
   return { status: 'ok', id: d.id };
 }
 
@@ -1259,73 +1233,43 @@ function updateProductQty(productName, type, qty) {
   var ss = SpreadsheetApp.getActiveSpreadsheet();
   var sheet = ss.getSheetByName(SHEETS.products);
   if (!sheet) return;
-
-  var values = sheet.getDataRange().getValues();
-  for (var i = 1; i &lt; values.length; i++) {
-    if (String(values[i][1]) === String(productName)) {
-      var current = Number(values[i][3]) || 0;
-      var newQty = type === 'kirim' ? current + qty : Math.max(0, current - qty);
-      sheet.getRange(i + 1, 4).setValue(newQty);
+  var last = sheet.getLastRow();
+  if (last &lt; 2) return;
+  var data = sheet.getRange(2, 1, last-1, 4).getValues();
+  for (var i = 0; i &lt; data.length; i++) {
+    if (String(data[i][1]) === String(productName)) {
+      var cur = Number(data[i][3]) || 0;
+      var newQty = type === 'kirim' ? cur + qty : Math.max(0, cur - qty);
+      sheet.getRange(i + 2, 4).setValue(newQty);
       break;
     }
   }
 }
 
 // ════════════════════════════════════════════════════════════════
-//  STAFF (XODIMLAR)
+//  STAFF
 // ════════════════════════════════════════════════════════════════
-
 function saveStaff(d) {
-  var sheet = getOrCreateSheet(SHEETS.staff, COLS.staff);
-  var row = [d.id, d.name, d.role || '', d.level || '', d.phone || ''];
-
-  var existing = findRowById(sheet, d.id);
+  var sheet = getSheet(SHEETS.staff, COLS.staff);
+  var row = [d.id, d.name, d.role||'', d.level||'', d.phone||''];
+  var existing = findById(sheet, d.id);
   if (existing &gt; 0) {
     sheet.getRange(existing, 1, 1, row.length).setValues([row]);
   } else {
     sheet.appendRow(row);
   }
-
   return { status: 'ok', id: d.id };
 }
 
-function deleteStaff(d) {
-  var sheet = getOrCreateSheet(SHEETS.staff, COLS.staff);
-  var rowIdx = findRowById(sheet, d.id);
-  if (rowIdx &gt; 0) sheet.deleteRow(rowIdx);
-  return { status: 'ok', deleted: d.id };
-}
-
 // ════════════════════════════════════════════════════════════════
-//  ATTENDANCE (DAVOMAT)
-//  Columns: date | login | status | timeIn | timeOut | note
+//  ATTENDANCE
 // ════════════════════════════════════════════════════════════════
-
 function getAttendanceAll() {
-  var rows = getSheetData(SHEETS.attendance, COLS.attendance);
-  // Convert flat rows → nested object { "2024-01-15": { "admin": {...} } }
+  var rows = readSheet(SHEETS.attendance, COLS.attendance);
   var result = {};
   rows.forEach(function(r) {
-    var date = r.date;
+    var date = String(r.date).slice(0, 10);
     var login = r.login;
-    if (!date || !login) return;
-    if (!result[date]) result[date] = {};
-    result[date][login] = {
-      status:  r.status  || 'present',
-      timeIn:  r.timeIn  || '',
-      timeOut: r.timeOut || '',
-      note:    r.note    || ''
-    };
-  });
-  return result;
-}
-
-function getAttendance(month) {
-  var rows = getSheetData(SHEETS.attendance, COLS.attendance);
-  var result = {};
-  rows.forEach(function(r) {
-    if (month &amp;&amp; String(r.date).indexOf(month) !== 0) return;
-    var date = r.date, login = r.login;
     if (!date || !login) return;
     if (!result[date]) result[date] = {};
     result[date][login] = {
@@ -1339,40 +1283,30 @@ function getAttendance(month) {
 }
 
 function saveAttendance(d) {
-  // d = { date, login, status, timeIn, timeOut, note }
-  var sheet = getOrCreateSheet(SHEETS.attendance, COLS.attendance);
-  var values = sheet.getDataRange().getValues();
-
-  // Find existing row for this date+login
+  var sheet = getSheet(SHEETS.attendance, COLS.attendance);
+  var last = sheet.getLastRow();
   var existingRow = -1;
-  for (var i = 1; i &lt; values.length; i++) {
-    if (String(values[i][0]) === String(d.date) &amp;&amp;
-        String(values[i][1]) === String(d.login)) {
-      existingRow = i + 1;
-      break;
+
+  if (last &gt;= 2) {
+    var data = sheet.getRange(2, 1, last-1, 2).getValues();
+    for (var i = 0; i &lt; data.length; i++) {
+      if (String(data[i][0]).slice(0,10) === String(d.date) &amp;&amp;
+          String(data[i][1]) === String(d.login)) {
+        existingRow = i + 2;
+        break;
+      }
     }
   }
 
-  var row = [
-    d.date,
-    d.login,
-    d.status  || 'present',
-    d.timeIn  || '',
-    d.timeOut || '',
-    d.note    || ''
-  ];
-
+  var row = [d.date, d.login, d.status||'present', d.timeIn||'', d.timeOut||'', d.note||''];
   if (existingRow &gt; 0) {
     sheet.getRange(existingRow, 1, 1, row.length).setValues([row]);
   } else {
     sheet.appendRow(row);
   }
-
-  return { status: 'ok', date: d.date, login: d.login };
+  return { status: 'ok' };
 }
 
-// Bulk save: save multiple attendance records at once
-// d = { records: [ {date, login, status, timeIn, timeOut, note}, ... ] }
 function bulkAttendance(d) {
   if (!d.records || !d.records.length) return { status: 'ok', saved: 0 };
   d.records.forEach(function(rec) { saveAttendance(rec); });
@@ -1380,81 +1314,35 @@ function bulkAttendance(d) {
 }
 
 // ════════════════════════════════════════════════════════════════
-//  MONTHLY REPORT — server-side calculation
-//  Returns summary stats for each user for a given month
+//  SETUP — run once manually
 // ════════════════════════════════════════════════════════════════
-
-function getMonthlyReport(year, month) {
-  var ss = SpreadsheetApp.getActiveSpreadsheet();
-  var attSheet = ss.getSheetByName(SHEETS.attendance);
-  if (!attSheet) return {};
-
-  var ym = year + '-' + (month &lt; 10 ? '0' + month : '' + month);
-  var rows = getSheetData(SHEETS.attendance, COLS.attendance);
-  var report = {};
-
-  rows.forEach(function(r) {
-    if (String(r.date).indexOf(ym) !== 0) return;
-    var login = r.login;
-    if (!login) return;
-    if (!report[login]) report[login] = { present: 0, late: 0, absent: 0, totalMins: 0 };
-
-    var st = r.status || 'present';
-    if (st === 'present')  report[login].present++;
-    else if (st === 'late') report[login].late++;
-    else                    report[login].absent++;
-
-    if (r.timeIn &amp;&amp; r.timeOut) {
-      var a = r.timeIn.split(':'), b = r.timeOut.split(':');
-      report[login].totalMins += (+b[0] * 60 + +b[1]) - (+a[0] * 60 + +a[1]);
-    }
-  });
-
-  // Convert totalMins → hours
-  Object.keys(report).forEach(function(login) {
-    report[login].totalHours = Math.round(report[login].totalMins / 60);
-    delete report[login].totalMins;
-  });
-
-  return report;
+function setupSheets() {
+  getSheet(SHEETS.products,   COLS.products);
+  getSheet(SHEETS.operations, COLS.operations);
+  getSheet(SHEETS.staff,      COLS.staff);
+  getSheet(SHEETS.attendance, COLS.attendance);
+  SpreadsheetApp.getActiveSpreadsheet()
+    .toast('✅ 4 ta varaq yaratildi: Mahsulotlar, Harakatlar, Xodimlar, Davomat', 'OmborBot', 5);
 }
 
 // ════════════════════════════════════════════════════════════════
-//  UTILITY: Setup all sheets with headers
-//  Run this once manually from Apps Script editor
+//  TEST — run from editor to verify
 // ════════════════════════════════════════════════════════════════
+function testScript() {
+  setupSheets();
+  saveProduct({id:'T1', name:'Test mahsulot', cat:'Test', qty:10, unit:'dona', icon:'📦', minQty:5});
+  saveOperation({id:'H1', type:'kirim', product:'Test mahsulot', qty:5, user:'admin', date:'2024-01-15', note:''});
+  saveStaff({id:'S1', name:'Test Xodim', role:'Omborchi', level:'Oddiy', phone:'+998901234567'});
+  saveAttendance({date:'2024-01-15', login:'admin', status:'present', timeIn:'09:00', timeOut:'18:00', note:''});
 
-function setupSheets() {
-  getOrCreateSheet(SHEETS.products,   COLS.products);
-  getOrCreateSheet(SHEETS.operations, COLS.operations);
-  getOrCreateSheet(SHEETS.staff,      COLS.staff);
-  getOrCreateSheet(SHEETS.attendance, COLS.attendance);
+  var all = getAllData();
+  Logger.log('Products: '  + all.products.length);
+  Logger.log('History: '   + all.history.length);
+  Logger.log('Staff: '     + all.staff.length);
+  Logger.log('Attendance: '+ Object.keys(all.attendance).length + ' days');
 
   SpreadsheetApp.getActiveSpreadsheet()
-    .toast('✅ Barcha varaqlar yaratildi!', 'OmborBot Setup', 5);
-}
-
-// ════════════════════════════════════════════════════════════════
-//  TEST FUNCTION — run from editor to test
-// ════════════════════════════════════════════════════════════════
-
-function testScript() {
-  // Test save product
-  saveProduct({ id: 'TEST1', name: 'Test mahsulot', cat: 'Test', qty: 10, unit: 'dona', icon: '📦', minQty: 5 });
-
-  // Test save attendance
-  saveAttendance({ date: '2024-01-15', login: 'admin', status: 'present', timeIn: '09:00', timeOut: '18:00', note: '' });
-  saveAttendance({ date: '2024-01-15', login: 'user1', status: 'late',    timeIn: '09:45', timeOut: '18:00', note: 'Marshrutka kech keldi' });
-  saveAttendance({ date: '2024-01-16', login: 'user1', status: 'absent',  timeIn: '',      timeOut: '',      note: 'Kasal' });
-
-  // Test get all
-  var data = getAllData();
-  Logger.log('Products: '    + data.products.length);
-  Logger.log('Operations: '  + data.history.length);
-  Logger.log('Staff: '       + data.staff.length);
-  Logger.log('Attendance dates: ' + Object.keys(data.attendance).length);
-
-  SpreadsheetApp.getActiveSpreadsheet().toast('✅ Test muvaffaqiyatli!', 'OmborBot Test', 5);
+    .toast('✅ Test muvaffaqiyatli!', 'OmborBot', 5);
 }
 </pre>
 </body>
