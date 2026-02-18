@@ -1,0 +1,1443 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>OmborBot</title>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Unbounded:wght@400;700;900&family=Nunito:wght@400;600;700&display=swap');
+:root{
+  --bg:#060810;--s1:#0d1421;--s2:#131c2e;--s3:#192338;
+  --a:#00dfb4;--b:#0a84ff;--p:#bf5af2;
+  --r:#ff375f;--w:#ff9f0a;--g:#30d158;
+  --t:#dce8ff;--m:#4e6080;
+  --bd:rgba(0,223,180,.13);--bd2:rgba(255,255,255,.07);
+}
+*{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{height:100%}
+body{font-family:'Nunito',sans-serif;background:var(--bg);color:var(--t);overflow-x:hidden}
+body::before{content:'';position:fixed;inset:0;pointer-events:none;z-index:0;
+  background:radial-gradient(ellipse 70% 35% at 10% 0%,rgba(0,223,180,.08),transparent 65%),
+             radial-gradient(ellipse 50% 40% at 90% 100%,rgba(10,132,255,.07),transparent 65%)}
+
+/* LOGIN */
+#LW{position:fixed;inset:0;z-index:900;background:var(--bg);display:flex;flex-direction:column;align-items:center;justify-content:center;padding:28px 22px}
+.l-logo{width:76px;height:76px;border-radius:24px;font-size:36px;margin-bottom:20px;background:linear-gradient(135deg,var(--a),var(--b));display:flex;align-items:center;justify-content:center;box-shadow:0 14px 44px rgba(0,223,180,.28)}
+.l-h{font-family:'Unbounded',sans-serif;font-size:20px;font-weight:900;text-align:center;background:linear-gradient(135deg,var(--a),var(--b));-webkit-background-clip:text;-webkit-text-fill-color:transparent;margin-bottom:5px}
+.l-s{font-size:12px;color:var(--m);margin-bottom:28px;text-align:center}
+.l-box{background:var(--s1);border:1px solid var(--bd);border-radius:22px;padding:24px;width:100%;max-width:360px;box-shadow:0 8px 32px rgba(0,0,0,.5)}
+.l-err{color:var(--r);font-size:12px;font-weight:700;text-align:center;margin-bottom:12px;display:none;padding:8px;background:rgba(255,55,95,.08);border-radius:8px}
+.l-hint{font-size:11px;color:var(--m);margin-top:12px;text-align:center;line-height:1.9}
+.l-hint b{color:var(--a)}
+
+/* APP */
+.app{position:relative;z-index:1;max-width:480px;margin:0 auto;display:none}
+
+/* HEADER */
+.hdr{padding:12px 16px 10px;display:flex;align-items:center;justify-content:space-between;background:rgba(6,8,16,.97);backdrop-filter:blur(24px);border-bottom:1px solid var(--bd2);position:sticky;top:0;z-index:100}
+.hdr-l{display:flex;align-items:center;gap:10px}
+.hdr-av{width:36px;height:36px;border-radius:11px;font-size:20px;display:flex;align-items:center;justify-content:center;flex-shrink:0}
+.hdr-n{font-family:'Unbounded',sans-serif;font-size:12px;font-weight:700;background:linear-gradient(135deg,var(--a),var(--b));-webkit-background-clip:text;-webkit-text-fill-color:transparent}
+.hdr-r2{font-size:10px;color:var(--m);margin-top:1px}
+.hdr-r{display:flex;gap:7px}
+.ib{width:34px;height:34px;border-radius:10px;background:var(--s2);border:1px solid var(--bd2);color:var(--a);font-size:15px;cursor:pointer;display:flex;align-items:center;justify-content:center;transition:all .2s}
+.ib:active{transform:scale(.88)}
+.ib.spin{animation:rot .9s linear infinite}
+@keyframes rot{to{transform:rotate(360deg)}}
+
+/* TABS */
+.tabs{display:flex;padding:8px 14px;gap:5px;overflow-x:auto;scrollbar-width:none;border-bottom:1px solid var(--bd2)}
+.tabs::-webkit-scrollbar{display:none}
+.tab{flex-shrink:0;padding:7px 13px;border-radius:20px;font-size:11px;font-weight:700;cursor:pointer;border:1px solid transparent;color:var(--m);transition:all .2s}
+.tab.on{background:var(--a);color:#000}
+.tab.t-adm.on{background:var(--p);color:#fff}
+.tab.t-hr.on{background:linear-gradient(135deg,#ff6b9d,var(--p));color:#fff}
+.tab.t-st.on{background:linear-gradient(135deg,var(--b),var(--p));color:#fff}
+
+/* PAGE */
+.pg{padding:12px 16px 90px}
+
+/* STATS */
+.sg{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:14px}
+.sc{background:var(--s1);border:1px solid var(--bd2);border-radius:16px;padding:14px;position:relative;overflow:hidden}
+.sc::before{content:'';position:absolute;top:0;left:0;right:0;height:2px;background:linear-gradient(90deg,var(--a),var(--b))}
+.sc.sw::before{background:linear-gradient(90deg,var(--w),var(--r))}
+.sc.sg2::before{background:linear-gradient(90deg,var(--g),var(--a))}
+.sc.sr::before{background:linear-gradient(90deg,var(--r),#c0392b)}
+.sc.sp::before{background:linear-gradient(90deg,var(--p),var(--b))}
+.sl{font-size:10px;color:var(--m);font-weight:700;text-transform:uppercase;letter-spacing:.5px}
+.sv{font-family:'Unbounded',sans-serif;font-size:22px;font-weight:700;color:var(--a);margin-top:4px}
+.sc.sw .sv{color:var(--w)}.sc.sg2 .sv{color:var(--g)}.sc.sr .sv{color:var(--r)}.sc.sp .sv{color:var(--p)}
+.sv-sm{font-size:15px!important}
+
+/* SECTION TITLE */
+.st{font-family:'Unbounded',sans-serif;font-size:10px;font-weight:700;color:var(--m);text-transform:uppercase;letter-spacing:1px;margin-bottom:10px;margin-top:18px}
+
+/* PROFILE */
+.pfc{background:var(--s1);border:1px solid var(--bd);border-radius:18px;padding:18px;margin-bottom:14px;position:relative;overflow:hidden}
+.pfc::before{content:'';position:absolute;top:0;left:0;right:0;height:3px;background:linear-gradient(90deg,var(--a),var(--b),var(--p))}
+.pft{display:flex;align-items:center;gap:14px;margin-bottom:14px}
+.pfav{width:54px;height:54px;border-radius:16px;font-size:26px;display:flex;align-items:center;justify-content:center;flex-shrink:0}
+.pfn{font-family:'Unbounded',sans-serif;font-size:14px;font-weight:700}
+.pfb{display:inline-flex;align-items:center;gap:5px;font-size:11px;font-weight:700;padding:4px 12px;border-radius:20px;margin-top:5px}
+.pr{display:flex;align-items:center;justify-content:space-between;padding:10px 0;border-bottom:1px solid var(--bd2)}
+.pr:last-child{border-bottom:none}
+.pk{font-size:12px;color:var(--m);font-weight:600}
+.pv{font-size:13px;font-weight:700}
+
+/* PRODUCT */
+.pc{background:var(--s1);border:1px solid var(--bd2);border-radius:14px;padding:12px;margin-bottom:8px;display:flex;align-items:center;gap:11px;cursor:pointer;transition:all .2s}
+.pc:active{transform:scale(.98);border-color:var(--a)}
+.pi{width:42px;height:42px;border-radius:11px;background:var(--s2);border:1px solid var(--bd2);display:flex;align-items:center;justify-content:center;font-size:20px;flex-shrink:0}
+.pn{font-weight:700;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pct{font-size:11px;color:var(--m);margin-top:2px}
+.pq{text-align:right;font-family:'Unbounded',sans-serif;font-size:15px;font-weight:700;flex-shrink:0}
+.pq.low{color:var(--r)}.pq.mid{color:var(--w)}.pq.ok{color:var(--a)}
+.pu{font-size:10px;color:var(--m);text-align:right}
+
+/* SEARCH */
+.srch{background:var(--s1);border:1px solid var(--bd2);border-radius:12px;padding:10px 14px;display:flex;align-items:center;gap:10px;margin-bottom:14px}
+.srch input{flex:1;background:none;border:none;outline:none;color:var(--t);font-size:14px;font-family:'Nunito',sans-serif}
+.srch input::placeholder{color:var(--m)}
+
+/* HISTORY */
+.hi{background:var(--s1);border:1px solid var(--bd2);border-radius:12px;padding:11px 13px;margin-bottom:7px;display:flex;align-items:center;gap:12px}
+.hi-i{flex:1}
+.hi-n{font-weight:700;font-size:13px}
+.hi-m{font-size:11px;color:var(--m);margin-top:2px}
+.hi-q{font-family:'Unbounded',sans-serif;font-size:14px;font-weight:700}
+.qin{color:var(--a)}.qout{color:var(--r)}
+.d-in{width:10px;height:10px;border-radius:50%;background:var(--a);box-shadow:0 0 8px var(--a);flex-shrink:0}
+.d-out{width:10px;height:10px;border-radius:50%;background:var(--r);box-shadow:0 0 8px var(--r);flex-shrink:0}
+
+/* STAFF */
+.scd{background:var(--s1);border:1px solid var(--bd2);border-radius:14px;padding:13px;margin-bottom:8px;display:flex;align-items:center;gap:12px}
+.sav2{width:42px;height:42px;border-radius:50%;background:linear-gradient(135deg,var(--a),var(--b));display:flex;align-items:center;justify-content:center;font-size:16px;font-weight:700;color:#000;flex-shrink:0}
+.sn{font-weight:700;font-size:13px}
+.sr2{font-size:11px;color:var(--m);margin-top:2px}
+.sbg{font-size:10px;font-weight:700;padding:4px 10px;border-radius:20px;background:rgba(0,223,180,.1);color:var(--a);border:1px solid rgba(0,223,180,.2)}
+
+/* FAB */
+.fab{position:fixed;bottom:20px;right:20px;width:54px;height:54px;border-radius:17px;background:linear-gradient(135deg,var(--a),var(--b));border:none;color:#000;font-size:24px;cursor:pointer;box-shadow:0 8px 28px rgba(0,223,180,.4);display:flex;align-items:center;justify-content:center;transition:all .2s;z-index:50}
+.fab:active{transform:scale(.9)}
+.fab.hidden{display:none!important}
+
+/* MODAL */
+.mov{position:fixed;inset:0;background:rgba(0,0,0,.82);backdrop-filter:blur(10px);z-index:500;display:none;align-items:flex-end}
+.mov.open{display:flex}
+.modal{background:var(--s1);border-radius:26px 26px 0 0;padding:20px;width:100%;max-height:95vh;overflow-y:auto;border-top:1px solid var(--bd);animation:sup .32s cubic-bezier(.32,.72,0,1)}
+@keyframes sup{from{transform:translateY(100%)}}
+.mh{width:38px;height:4px;background:var(--bd2);border-radius:2px;margin:0 auto 18px}
+.mt{font-family:'Unbounded',sans-serif;font-size:15px;font-weight:700;margin-bottom:18px}
+
+/* FORM */
+.fg{margin-bottom:13px}
+.fl{font-size:11px;font-weight:700;color:var(--m);text-transform:uppercase;letter-spacing:.6px;margin-bottom:6px;display:block}
+.fi{width:100%;background:var(--s2);border:1.5px solid var(--bd2);border-radius:11px;padding:11px 14px;color:var(--t);font-family:'Nunito',sans-serif;font-size:14px;outline:none;transition:border-color .2s}
+.fi:focus{border-color:var(--a)}
+select.fi option{background:var(--s2)}
+.pw-wrap{position:relative}
+.pw-wrap .fi{padding-right:44px}
+.eye{position:absolute;right:13px;top:50%;transform:translateY(-50%);cursor:pointer;color:var(--m);font-size:18px;user-select:none}
+
+/* BUTTONS */
+.btn{width:100%;padding:13px;border-radius:12px;border:none;font-family:'Unbounded',sans-serif;font-size:12px;font-weight:700;cursor:pointer;transition:all .2s;letter-spacing:.3px;margin-top:6px}
+.btn-g{background:linear-gradient(135deg,var(--a),var(--b));color:#000}
+.btn-g:active{transform:scale(.97)}
+.btn-d{background:rgba(255,55,95,.12);color:var(--r);border:1px solid rgba(255,55,95,.25)}
+.btn-s{background:var(--s2);color:var(--m);border:1px solid var(--bd2)}
+.btn-p{background:linear-gradient(135deg,var(--p),var(--b));color:#fff}
+
+/* OP TOGGLE */
+.ogt{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:14px}
+.ogb{padding:10px;border-radius:10px;border:1px solid var(--bd2);background:var(--s2);color:var(--m);font-weight:700;font-size:12px;cursor:pointer;transition:all .2s;text-align:center}
+.ogb.ain{background:rgba(0,223,180,.15);border-color:var(--a);color:var(--a)}
+.ogb.aout{background:rgba(255,55,95,.15);border-color:var(--r);color:var(--r)}
+
+/* ═══════════ HR / DAVOMAT ═══════════ */
+.ci-card{background:var(--s1);border:1px solid var(--bd);border-radius:20px;padding:20px;margin-bottom:14px;position:relative;overflow:hidden}
+.ci-card::before{content:'';position:absolute;top:0;left:0;right:0;height:3px;background:linear-gradient(90deg,#ff6b9d,var(--p),var(--b))}
+.ci-time{font-family:'Unbounded',sans-serif;font-size:34px;font-weight:900;text-align:center;background:linear-gradient(135deg,var(--a),var(--b));-webkit-background-clip:text;-webkit-text-fill-color:transparent;margin-bottom:3px}
+.ci-date{font-size:12px;color:var(--m);text-align:center;margin-bottom:16px}
+.ci-status{text-align:center;font-size:13px;font-weight:700;margin-bottom:14px;padding:10px;border-radius:12px}
+.cs-none{background:rgba(255,255,255,.04);color:var(--m);border:1px solid var(--bd2)}
+.cs-in{background:rgba(0,223,180,.1);color:var(--a);border:1px solid rgba(0,223,180,.2)}
+.cs-done{background:rgba(48,209,88,.1);color:var(--g);border:1px solid rgba(48,209,88,.2)}
+.ci-btns{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.ci-btn{padding:14px 8px;border-radius:14px;border:none;font-family:'Unbounded',sans-serif;font-size:11px;font-weight:700;cursor:pointer;transition:all .2s;display:flex;flex-direction:column;align-items:center;gap:5px}
+.ci-btn:active{transform:scale(.95)}
+.ci-in{background:linear-gradient(135deg,var(--g),var(--a));color:#000}
+.ci-out{background:linear-gradient(135deg,var(--r),#c0392b);color:#fff}
+.ci-dis{background:var(--s2);color:var(--m);border:1px solid var(--bd2);cursor:not-allowed;opacity:.6}
+.ci-ico{font-size:22px}
+
+/* CALENDAR */
+.cal{display:grid;grid-template-columns:repeat(7,1fr);gap:3px;margin:10px 0}
+.cdn{text-align:center;font-size:9px;font-weight:700;color:var(--m);padding:4px 0;text-transform:uppercase}
+.cd{width:100%;aspect-ratio:1;border-radius:6px;display:flex;align-items:center;justify-content:center;font-size:10px;font-weight:700;cursor:pointer;transition:all .2s}
+.cd-e{background:transparent;cursor:default}
+.cd-p{background:rgba(48,209,88,.2);color:var(--g);border:1px solid rgba(48,209,88,.3)}
+.cd-l{background:rgba(255,159,10,.15);color:var(--w);border:1px solid rgba(255,159,10,.2)}
+.cd-a{background:rgba(255,55,95,.12);color:var(--r);border:1px solid rgba(255,55,95,.18)}
+.cd-w{background:var(--s2);color:var(--m)}
+.cd-f{background:var(--s3);color:var(--s3)}
+.cd-t{outline:2px solid var(--a);outline-offset:1px}
+
+/* MONTH SELECTOR */
+.ms{display:flex;align-items:center;justify-content:space-between;background:var(--s1);border:1px solid var(--bd2);border-radius:12px;padding:10px 14px;margin-bottom:14px}
+.mn{width:32px;height:32px;border-radius:8px;background:var(--s2);border:1px solid var(--bd2);color:var(--a);font-size:16px;cursor:pointer;display:flex;align-items:center;justify-content:center}
+.mn:active{transform:scale(.9)}
+.ml{font-family:'Unbounded',sans-serif;font-size:12px;font-weight:700}
+
+/* ATT ROW */
+.att-row{background:var(--s1);border:1px solid var(--bd2);border-radius:14px;padding:14px;margin-bottom:10px}
+.att-top{display:flex;align-items:center;gap:10px;margin-bottom:12px}
+.att-av{width:40px;height:40px;border-radius:50%;font-size:18px;display:flex;align-items:center;justify-content:center;flex-shrink:0}
+.att-nm{font-weight:700;font-size:13px}
+.att-rl{font-size:11px;color:var(--m);margin-top:2px}
+.att-bars{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-bottom:10px}
+.att-b{text-align:center}
+.att-bl{font-size:9px;color:var(--m);font-weight:700;text-transform:uppercase;margin-bottom:3px}
+.att-bv{font-family:'Unbounded',sans-serif;font-size:15px;font-weight:700}
+.c-g{color:var(--g)}.c-w{color:var(--w)}.c-r{color:var(--r)}.c-b{color:var(--b)}
+
+/* PROGRESS */
+.pw{background:var(--s2);border-radius:6px;height:6px;overflow:hidden;margin-top:5px}
+.pb{height:100%;border-radius:6px;transition:width .5s ease}
+
+/* SUMMARY TABLE */
+.stbl{background:var(--s1);border:1px solid var(--bd2);border-radius:14px;overflow:hidden;margin-bottom:12px}
+.sr{display:flex;align-items:center;padding:11px 14px;border-bottom:1px solid var(--bd2)}
+.sr:last-child{border-bottom:none}
+.sr.hd{background:var(--s2)}
+.sr-av{width:34px;height:34px;border-radius:50%;font-size:16px;display:flex;align-items:center;justify-content:center;flex-shrink:0;margin-right:10px}
+.sr-nm{flex:1;font-weight:700;font-size:13px}
+.sr-hd{flex:1;font-size:10px;font-weight:700;color:var(--m);text-transform:uppercase}
+.sr-n{width:36px;text-align:center;font-family:'Unbounded',sans-serif;font-size:13px;font-weight:700}
+.sr-hn{width:36px;text-align:center;font-size:9px;color:var(--m);font-weight:700;text-transform:uppercase}
+
+/* LEGEND */
+.leg{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px}
+.li{display:flex;align-items:center;gap:5px;font-size:11px;color:var(--m)}
+.ld{width:10px;height:10px;border-radius:3px;flex-shrink:0}
+
+/* SETTINGS */
+.sb{background:var(--s1);border:1px solid var(--bd2);border-radius:18px;padding:16px;margin-bottom:14px}
+.sb-h{display:flex;align-items:center;gap:10px;margin-bottom:14px}
+.sb-ic{width:36px;height:36px;border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:18px;flex-shrink:0}
+.sb-t{font-family:'Unbounded',sans-serif;font-size:12px;font-weight:700}
+.sb-s{font-size:11px;color:var(--m);margin-top:2px}
+.ur{display:flex;align-items:center;gap:11px;padding:11px 0;border-bottom:1px solid var(--bd2)}
+.ur:last-child{border-bottom:none;padding-bottom:0}
+.uav2{width:40px;height:40px;border-radius:50%;font-size:20px;display:flex;align-items:center;justify-content:center;flex-shrink:0}
+.ui{flex:1;min-width:0}
+.un{font-weight:700;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ul{font-size:11px;color:var(--m);margin-top:2px}
+.ua{display:flex;gap:6px;flex-shrink:0}
+.ub{padding:6px 12px;border-radius:8px;font-size:11px;font-weight:700;cursor:pointer;border:none;transition:all .2s}
+.ub-e{background:rgba(0,223,180,.1);color:var(--a);border:1px solid var(--bd)}
+.ub-d{background:rgba(255,55,95,.1);color:var(--r);border:1px solid rgba(255,55,95,.2)}
+.add-btn{width:100%;padding:12px;border-radius:12px;border:1px solid var(--bd);background:rgba(0,223,180,.06);color:var(--a);font-family:'Unbounded',sans-serif;font-size:12px;font-weight:700;cursor:pointer;transition:all .2s;display:flex;align-items:center;justify-content:center;gap:8px;margin-top:12px}
+.rc{background:var(--s2);border:1px solid var(--bd2);border-radius:14px;padding:14px;margin-bottom:10px}
+.rc-t{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px}
+.rc-l{display:flex;align-items:center;gap:9px}
+.full-b{font-size:10px;font-weight:700;padding:4px 10px;border-radius:20px;background:rgba(191,90,242,.15);color:var(--p);border:1px solid rgba(191,90,242,.3)}
+.tg{display:grid;grid-template-columns:1fr 1fr;gap:7px}
+.ti{display:flex;align-items:center;justify-content:space-between;background:var(--s1);border:1px solid var(--bd2);border-radius:10px;padding:9px 11px;transition:border-color .3s}
+.ti.ton{border-color:rgba(0,223,180,.25)}
+.tlb{font-size:12px;font-weight:700}
+.sw{position:relative;width:40px;height:22px;flex-shrink:0}
+.sw input{opacity:0;width:0;height:0;position:absolute}
+.sl2{position:absolute;cursor:pointer;inset:0;background:var(--s3);border-radius:22px;transition:.3s;border:1px solid var(--bd2)}
+.sl2:before{content:'';position:absolute;height:16px;width:16px;left:2px;bottom:2px;background:var(--m);border-radius:50%;transition:.3s}
+input:checked+.sl2{background:rgba(0,223,180,.18);border-color:var(--a)}
+input:checked+.sl2:before{transform:translateX(18px);background:var(--a)}
+.avp{display:flex;flex-wrap:wrap;gap:8px;background:var(--s2);padding:10px;border-radius:10px}
+.avo{font-size:26px;cursor:pointer;padding:4px;border-radius:8px;border:2px solid transparent;transition:all .2s}
+.avo.sel{border-color:var(--a);background:rgba(0,223,180,.1)}
+.cnote{background:rgba(0,223,180,.04);border:1px solid var(--bd);border-radius:12px;padding:14px;font-size:12px;line-height:1.8;color:var(--m);margin-bottom:14px}
+.cnote code{color:var(--a);background:rgba(0,223,180,.08);padding:1px 6px;border-radius:4px;font-size:11px}
+.dz{background:rgba(255,55,95,.04);border:1px solid rgba(255,55,95,.2);border-radius:14px;padding:14px;margin-bottom:12px}
+.dz-t{font-family:'Unbounded',sans-serif;font-size:12px;color:var(--r);margin-bottom:5px}
+.dz-s{font-size:12px;color:var(--m);margin-bottom:12px;line-height:1.6}
+
+/* MISC */
+.note-b{background:rgba(10,132,255,.07);border:1px solid rgba(10,132,255,.18);border-radius:10px;padding:10px 14px;font-size:12px;color:var(--m);margin-bottom:14px;line-height:1.7}
+.note-b b{color:var(--b)}
+.note-g{background:rgba(48,209,88,.07);border:1px solid rgba(48,209,88,.18);border-radius:10px;padding:10px 14px;font-size:12px;color:var(--m);margin-bottom:14px;line-height:1.7}
+.note-g b{color:var(--g)}
+.emp{text-align:center;padding:36px 20px;color:var(--m)}
+.emp-i{font-size:40px;margin-bottom:10px}
+.emp-t{font-size:13px}
+.deny{text-align:center;padding:60px 20px}
+.deny-i{font-size:48px;margin-bottom:14px}
+.deny-t{font-family:'Unbounded',sans-serif;font-size:16px;color:var(--r);margin-bottom:8px}
+.deny-s{font-size:13px;color:var(--m)}
+.toast{position:fixed;bottom:86px;left:50%;transform:translateX(-50%) translateY(20px);background:var(--s2);border:1px solid var(--a);border-radius:12px;padding:10px 22px;font-size:13px;font-weight:700;color:var(--a);opacity:0;transition:all .3s;z-index:999;white-space:nowrap;pointer-events:none}
+.toast.err{border-color:var(--r);color:var(--r)}
+.toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+#sc2{font-family:monospace;font-size:11px;white-space:pre-wrap;line-height:1.6;max-height:350px;overflow-y:auto;background:var(--s2);border-radius:10px;padding:14px;color:var(--a);margin-bottom:14px}
+</style>
+</head>
+<body>
+
+<!-- LOGIN -->
+<div id="LW">
+  <div class="l-logo">📦</div>
+  <div class="l-h">OmborBot</div>
+  <div class="l-s">Tizimga kirish</div>
+  <div class="l-box">
+    <div class="l-err" id="lerr">❌ Login yoki parol noto'g'ri</div>
+    <div class="fg"><label class="fl">Login</label>
+      <input class="fi" id="lu" type="text" placeholder="admin" autocomplete="off" spellcheck="false"></div>
+    <div class="fg" style="margin-bottom:0"><label class="fl">Parol</label>
+      <div class="pw-wrap"><input class="fi" id="lp" type="password" placeholder="••••••">
+      <span class="eye" onclick="tpw('lp',this)">👁</span></div></div>
+    <button class="btn btn-g" style="margin-top:16px" onclick="doLogin()">🔐 Kirish</button>
+  </div>
+  <div class="l-hint">Admin: <b>admin</b> / <b>admin123</b><br>Xodim: <b>user1</b> / <b>user123</b></div>
+</div>
+
+<!-- APP -->
+<div class="app" id="AW">
+  <div class="hdr">
+    <div class="hdr-l">
+      <div class="hdr-av" id="hav">📦</div>
+      <div><div class="hdr-n" id="hn">OmborBot</div><div class="hdr-r2" id="hr2">—</div></div>
+    </div>
+    <div class="hdr-r">
+      <button class="ib" id="sb" onclick="sync()">↻</button>
+      <button class="ib" onclick="doLogout()" style="color:var(--r)">🚪</button>
+    </div>
+  </div>
+  <div class="tabs" id="TB"></div>
+  <div class="pg" id="PC"></div>
+</div>
+
+<button class="fab hidden" id="fab" onclick="onFab()">＋</button>
+
+<div class="mov" id="M1"><div class="modal">
+  <div class="mh"></div><div class="mt" id="m1t">—</div><div id="m1b"></div>
+</div></div>
+
+<div class="mov" id="M2"><div class="modal">
+  <div class="mh"></div><div class="mt">⚙️ Google Apps Script</div>
+  <div id="sc2"></div>
+  <button class="btn btn-g" onclick="cpScript()">📋 Nusxa olish</button>
+  <button class="btn btn-s" style="margin-top:8px" onclick="cM('M2')">Yopish</button>
+</div></div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+// ── CONFIG ─────────────────────────────────────
+var PAGES=[
+  {id:'my',   lbl:'Mening sahifam',icon:'👤'},
+  {id:'dash', lbl:'Bosh sahifa',   icon:'🏠'},
+  {id:'prod', lbl:'Mahsulotlar',   icon:'📦'},
+  {id:'ops',  lbl:'Harakatlar',    icon:'📋'},
+  {id:'stf',  lbl:'Xodimlar',      icon:'👥'},
+  {id:'hr',   lbl:'Davomat',       icon:'📅',hr:1},
+  {id:'set',  lbl:'Sozlamalar',    icon:'⚙️',always:1},
+  {id:'adm',  lbl:'Admin',         icon:'🛡️',adminOnly:1}
+];
+var CP=['dash','prod','ops','stf','hr']; // controllable permissions
+var ROLES={
+  admin:  {name:'Admin',      icon:'👑',col:'#bf5af2'},
+  manager:{name:'Menejer',    icon:'📊',col:'#0a84ff'},
+  worker: {name:'Omborchi',   icon:'📦',col:'#00dfb4'},
+  viewer: {name:'Kuzatuvchi', icon:'👁️',col:'#ff9f0a'}
+};
+var AVS=['👤','👨','👩','👷','👨‍💼','👩‍💼','🧑‍🔧','👨‍🔬','🧑‍💼','👨‍💻','👩‍💻','🧑'];
+var DP={
+  admin:  {dash:1,prod:1,ops:1,stf:1,hr:1},
+  manager:{dash:1,prod:1,ops:1,stf:1,hr:1},
+  worker: {dash:1,prod:1,ops:1,stf:0,hr:1},
+  viewer: {dash:1,prod:1,ops:0,stf:0,hr:0}
+};
+var DU=[
+  {id:'U001',name:'Administrator',  login:'admin', password:'admin123',role:'admin',  avatar:'👑'},
+  {id:'U002',name:'Xodim Birinchi', login:'user1', password:'user123', role:'worker', avatar:'👷'}
+];
+var MONTHS=['Yanvar','Fevral','Mart','Aprel','May','Iyun','Iyul','Avgust','Sentabr','Oktabr','Noyabr','Dekabr'];
+var WDAYS=['Du','Se','Ch','Pa','Ju','Sh','Ya'];
+var DEMO_P=[
+  {id:'P1',name:'Sim 4mm',   cat:'Elektr',    qty:245,unit:'m',   icon:'🔌',minQty:50},
+  {id:'P2',name:'Rozetka',   cat:'Elektr',    qty:8,  unit:'dona',icon:'💡',minQty:20},
+  {id:'P3',name:'Quvur 20mm',cat:'Santexnika',qty:3,  unit:'m',   icon:'🔧',minQty:10},
+  {id:'P4',name:'Vintlar M8',cat:'Qurilish',  qty:560,unit:'dona',icon:'🔩',minQty:100},
+  {id:'P5',name:'Tsement',   cat:'Qurilish',  qty:42, unit:'qop', icon:'🏗️',minQty:10}
+];
+var DEMO_O=[
+  {id:'H1',type:'kirim', product:'Sim 4mm',   qty:100,user:'admin',date:'2024-01-15',note:''},
+  {id:'H2',type:'chiqim',product:'Rozetka',   qty:15, user:'user1',date:'2024-01-15',note:'1-korxona'},
+  {id:'H3',type:'kirim', product:'Tsement',   qty:20, user:'admin',date:'2024-01-14',note:''}
+];
+var DEMO_S=[
+  {id:'S1',name:'Aliyev Jamshid',role:'Omborchi',  level:'Bosh', phone:'+998901234567'},
+  {id:'S2',name:'Karimov Bobur', role:'Yordamchi',level:'Oddiy',phone:'+998901234568'}
+];
+
+// ── STATE ──────────────────────────────────────
+var S={user:null,tab:'my',opType:'kirim',products:[],ops:[],staff:[],
+  hrY:0,hrM:0,hrView:'check'};
+
+// ── STORAGE ────────────────────────────────────
+function lg(k,d){try{var v=localStorage.getItem(k);return v!==null?JSON.parse(v):d;}catch(e){return d;}}
+function ls(k,v){try{localStorage.setItem(k,JSON.stringify(v));}catch(e){}}
+function ld(k){try{localStorage.removeItem(k);}catch(e){}}
+
+function gU(){return lg('ob_u',JSON.parse(JSON.stringify(DU)));}
+function sU(u){ls('ob_u',u);}
+function gP(){
+  var sv=lg('ob_p',null);
+  var r=JSON.parse(JSON.stringify(DP));
+  if(sv){Object.keys(r).forEach(function(rk){if(sv[rk]){Object.keys(r[rk]).forEach(function(pk){if(sv[rk][pk]!==undefined)r[rk][pk]=sv[rk][pk];});}});}
+  return r;
+}
+function sP(p){ls('ob_p',p);}
+function gC(){return{url:lg('ob_url',''),wn:lg('ob_wn','Asosiy ombor'),thr:lg('ob_thr',10),ws:lg('ob_ws','09:00'),we:lg('ob_we','18:00')};}
+function sC(c){ls('ob_url',c.url);ls('ob_wn',c.wn);ls('ob_thr',c.thr);ls('ob_ws',c.ws);ls('ob_we',c.we);}
+
+// Attendance
+function gA(){return lg('ob_att',{});}
+function svA(a){ls('ob_att',a);}
+function td(){return new Date().toISOString().slice(0,10);}
+function p2(n){return n<10?'0'+n:''+n;}
+function gTA(login){var a=gA(),t=td();return(a[t]&&a[t][login])||null;}
+function sTA(login,data){var a=gA(),t=td();if(!a[t])a[t]={};a[t][login]=data;svA(a);}
+function calcH(t1,t2){if(!t1||!t2)return 0;var a=t1.split(':'),b=t2.split(':');return Math.round(((+b[0]*60+ +b[1])-(+a[0]*60+ +a[1]))/60*10)/10;}
+function calcM(t1,t2){if(!t1||!t2)return 0;var a=t1.split(':'),b=t2.split(':');return(+b[0]*60+ +b[1])-(+a[0]*60+ +a[1]);}
+
+// ── AUTH ───────────────────────────────────────
+function doLogin(){
+  var login=ge('lu').value.trim(),pass=ge('lp').value;
+  var users=gU(),user=null;
+  for(var i=0;i<users.length;i++){if(users[i].login===login&&users[i].password===pass){user=users[i];break;}}
+  if(!user){var e=ge('lerr');e.style.display='block';setTimeout(function(){e.style.display='none';},3e3);return;}
+  S.user=user;ls('ob_ss',{id:user.id,login:user.login});boot();
+}
+function doLogout(){ld('ob_ss');S.user=null;ge('AW').style.display='none';ge('LW').style.display='flex';ge('lp').value='';ge('lu').value='';ge('fab').classList.add('hidden');}
+function tryAuto(){var ss=lg('ob_ss',null);if(!ss)return false;var users=gU(),user=null;for(var i=0;i<users.length;i++){if(users[i].id===ss.id&&users[i].login===ss.login){user=users[i];break;}}if(!user)return false;S.user=user;return true;}
+function tpw(id,btn){var i=ge(id);i.type=i.type==='password'?'text':'password';btn.textContent=i.type==='password'?'👁':'🙈';}
+
+// ── BOOT ───────────────────────────────────────
+function boot(){
+  ge('LW').style.display='none';ge('AW').style.display='block';
+  var role=ROLES[S.user.role]||ROLES.viewer;
+  ge('hav').textContent=S.user.avatar||'👤';ge('hn').textContent=S.user.name;
+  var now=new Date();S.hrY=now.getFullYear();S.hrM=now.getMonth();
+  ge('hr2').textContent=role.name+' • '+gC().wn;
+  buildTabs();sync();
+}
+
+// ── PERMISSIONS ────────────────────────────────
+function can(pid){
+  if(!S.user)return false;
+  if(pid==='my'||pid==='set')return true;
+  for(var i=0;i<PAGES.length;i++){if(PAGES[i].id===pid&&PAGES[i].adminOnly)return S.user.role==='admin';}
+  if(S.user.role==='admin')return true;
+  var rp=gP()[S.user.role];
+  return rp?!!rp[pid]:false;
+}
+
+// ── TABS ───────────────────────────────────────
+function buildTabs(){
+  var bar=ge('TB');bar.innerHTML='';
+  PAGES.forEach(function(p){
+    if(!can(p.id))return;
+    var t=document.createElement('div');
+    var c='tab';if(p.id==='adm')c+=' t-adm';if(p.id==='hr')c+=' t-hr';if(p.id==='set')c+=' t-st';
+    t.className=c;t.id='T'+p.id;t.textContent=p.icon+' '+p.lbl;
+    t.onclick=(function(id){return function(){goTab(id);};})(p.id);
+    bar.appendChild(t);
+  });
+  var first=null;PAGES.forEach(function(p){if(!first&&can(p.id))first=p.id;});
+  goTab(first||'my');
+}
+function goTab(tab){
+  if(!can(tab)){toast2('❌ Ruxsat yo\'q',1);return;}
+  S.tab=tab;
+  document.querySelectorAll('.tab').forEach(function(t){t.classList.remove('on');});
+  var a=ge('T'+tab);if(a)a.classList.add('on');
+  var fp=['prod','ops','stf','hr'];var hf=fp.indexOf(tab)>=0;
+  if(hf)ge('fab').classList.remove('hidden');else ge('fab').classList.add('hidden');
+  render(tab);
+}
+
+// ── SYNC ───────────────────────────────────────
+function sync(){
+  var btn=ge('sb');btn.classList.add('spin');
+  var cfg=gC();
+  if(cfg.url){
+    fetch(cfg.url+'?action=getAll').then(function(r){return r.json();})
+      .then(function(d){if(d.products)S.products=d.products;if(d.history)S.ops=d.history;if(d.staff)S.staff=d.staff;})
+      .catch(function(){demoData();})
+      .then(function(){done();});
+  }else{demoData();done();}
+  function done(){btn.classList.remove('spin');render(S.tab);var r=ROLES[S.user&&S.user.role]||ROLES.viewer;ge('hr2').textContent=r.name+' • '+gC().wn;}
+}
+function demoData(){if(!S.products.length)S.products=JSON.parse(JSON.stringify(DEMO_P));if(!S.ops.length)S.ops=JSON.parse(JSON.stringify(DEMO_O));if(!S.staff.length)S.staff=JSON.parse(JSON.stringify(DEMO_S));}
+function push2(action,payload){var cfg=gC();if(!cfg.url)return;fetch(cfg.url,{method:'POST',body:JSON.stringify(Object.assign({action:action},payload)),headers:{'Content-Type':'application/json'}}).catch(function(){});}
+
+// ── RENDER ─────────────────────────────────────
+function render(tab){
+  var c=ge('PC');
+  if(!can(tab)){c.innerHTML='<div class="deny"><div class="deny-i">🔒</div><div class="deny-t">Kirish taqiqlangan</div><div class="deny-s">Bu bo\'limga ruxsatingiz yo\'q</div></div>';return;}
+  var m={my:pgMy,dash:pgDash,prod:pgProd,ops:pgOps,stf:pgStf,hr:pgHR,set:pgSet,adm:pgAdm};
+  c.innerHTML=(m[tab]||pgMy)();
+  if(tab==='prod'){var inp=ge('si');if(inp)inp.addEventListener('input',function(){ge('fl2').innerHTML=filtP();});}
+  if(tab==='hr'){tickClock();}
+}
+
+// ── MY PAGE ────────────────────────────────────
+function pgMy(){
+  var u=S.user,role=ROLES[u.role]||ROLES.viewer;
+  var myO=S.ops.filter(function(h){return h.user===u.login||h.user===u.name;});
+  var now=new Date(),ym=now.getFullYear()+'-'+p2(now.getMonth()+1);
+  var att=gA();
+  var myDays=Object.keys(att).filter(function(d){return d.startsWith(ym)&&att[d][u.login];});
+  var myPr=myDays.filter(function(d){return att[d][u.login]&&att[d][u.login].status==='present';}).length;
+  var myLt=myDays.filter(function(d){return att[d][u.login]&&att[d][u.login].status==='late';}).length;
+  var myAb=0;
+  // count working days passed
+  var dim=new Date(now.getFullYear(),now.getMonth()+1,0).getDate();
+  var today=td();
+  for(var d=1;d<=dim;d++){
+    var ds=now.getFullYear()+'-'+p2(now.getMonth()+1)+'-'+p2(d);
+    if(ds>today)break;
+    var dow=new Date(now.getFullYear(),now.getMonth(),d).getDay();
+    if(dow===0||dow===6)continue;
+    var rec=att[ds]&&att[ds][u.login];
+    if(!rec)myAb++;
+  }
+  var todA=gTA(u.login);
+  var openP=PAGES.filter(function(p){return can(p.id)&&p.id!=='my'&&p.id!=='set';}).map(function(p){return p.icon+' '+p.lbl;}).join(' • ')||'Hech qaysi';
+  return '<div class="pfc">'+
+    '<div class="pft">'+
+      '<div class="pfav" style="background:'+role.col+'18;border:2px solid '+role.col+'44">'+u.avatar+'</div>'+
+      '<div><div class="pfn">'+u.name+'</div>'+
+      '<div class="pfb" style="background:'+role.col+'15;color:'+role.col+';border:1px solid '+role.col+'30">'+role.icon+' '+role.name+'</div></div>'+
+    '</div>'+
+    '<div class="pr"><span class="pk">Login</span><span class="pv">@'+u.login+'</span></div>'+
+    '<div class="pr"><span class="pk">Bu oy keldi</span><span class="pv c-g">✅ '+myPr+' kun</span></div>'+
+    '<div class="pr"><span class="pk">Bu oy kechikdi</span><span class="pv c-w">⚠️ '+myLt+' kun</span></div>'+
+    '<div class="pr"><span class="pk">Bu oy kelmadi</span><span class="pv c-r">❌ '+myAb+' kun</span></div>'+
+    '<div class="pr"><span class="pk">Ombor operatsiyalari</span><span class="pv">📦 '+myO.length+' ta</span></div>'+
+  '</div>'+
+  '<div class="st">Bugungi holat</div>'+
+  (todA?
+    '<div style="background:var(--s1);border:1px solid var(--bd2);border-radius:14px;padding:14px;margin-bottom:14px">'+
+      '<div style="display:flex;justify-content:space-between;margin-bottom:8px"><span style="color:var(--m);font-size:12px">Kelish</span><span style="font-weight:700;color:var(--a)">'+todA.timeIn+'</span></div>'+
+      '<div style="display:flex;justify-content:space-between"><span style="color:var(--m);font-size:12px">Ketish</span><span style="font-weight:700;color:'+(todA.timeOut?'var(--r)':'var(--m)')+'">'+( todA.timeOut||'Hali ketmagan')+'</span></div>'+
+      (todA.timeIn&&todA.timeOut?'<div style="text-align:center;margin-top:8px;font-size:12px;color:var(--g)">⏱️ '+calcH(todA.timeIn,todA.timeOut)+' soat ishladi</div>':'') +
+    '</div>':
+    '<div class="note-b">📌 Bugun hali davomat belgilanmagan. <b>Davomat</b> bo\'limiga o\'ting.</div>')+
+  (u.role!=='admin'?'<div class="note-b">💡 Sizga ochiq bo\'limlar: <b>'+openP+'</b></div>':'');
+}
+
+// ── DASHBOARD ──────────────────────────────────
+function pgDash(){
+  var isAdm=S.user.role==='admin'||S.user.role==='manager';
+  var today=td(),att=gA(),todAtt=att[today]||{};
+  var users=gU();
+  var presentN=users.filter(function(u){return todAtt[u.login]&&todAtt[u.login].timeIn;}).length;
+  var low=S.products.filter(function(p){return p.qty<=(p.minQty||gC().thr);});
+  if(!isAdm){
+    var myH=S.ops.filter(function(h){return h.user===S.user.login||h.user===S.user.name;});
+    var myTod=myH.filter(function(h){return h.date===today;});
+    var myIn=myTod.filter(function(h){return h.type==='kirim';}).reduce(function(s,h){return s+(+h.qty||0);},0);
+    var myOut=myTod.filter(function(h){return h.type==='chiqim';}).reduce(function(s,h){return s+(+h.qty||0);},0);
+    var myA=todAtt[S.user.login];
+    return '<div class="note-b">📌 Siz faqat <b>o\'z statistikangizni</b> ko\'rasiz.</div>'+
+      '<div class="sg">'+
+        '<div class="sc"><div class="sl">Bugun kirim</div><div class="sv">'+myIn+'</div></div>'+
+        '<div class="sc sw"><div class="sl">Bugun chiqim</div><div class="sv">'+myOut+'</div></div>'+
+        '<div class="sc sg2"><div class="sl">Kelish</div><div class="sv sv-sm">'+(myA&&myA.timeIn?myA.timeIn:'—')+'</div></div>'+
+        '<div class="sc sw"><div class="sl">Ketish</div><div class="sv sv-sm">'+(myA&&myA.timeOut?myA.timeOut:'—')+'</div></div>'+
+      '</div>'+
+      '<div class="st">Bugungi harakatlarim</div>'+(myTod.length?myTod.map(histH).join(''):emH('📋',"Bugun harakat yo'q"));
+  }
+  var todH=S.ops.filter(function(h){return h.date===today;});
+  var todIn=todH.filter(function(h){return h.type==='kirim';}).reduce(function(s,h){return s+(+h.qty||0);},0);
+  var todOut=todH.filter(function(h){return h.type==='chiqim';}).reduce(function(s,h){return s+(+h.qty||0);},0);
+  return '<div class="sg">'+
+    '<div class="sc"><div class="sl">Mahsulotlar</div><div class="sv">'+S.products.length+'</div></div>'+
+    '<div class="sc sw"><div class="sl">Kam qolgan</div><div class="sv">'+low.length+'</div></div>'+
+    '<div class="sc"><div class="sl">Bugun kirim</div><div class="sv">'+todIn+'</div></div>'+
+    '<div class="sc sw"><div class="sl">Bugun chiqim</div><div class="sv">'+todOut+'</div></div>'+
+  '</div>'+
+  '<div class="sg">'+
+    '<div class="sc sg2"><div class="sl">Bugun ishda</div><div class="sv">'+presentN+'</div></div>'+
+    '<div class="sc sr"><div class="sl">Kelmagan</div><div class="sv">'+(users.length-presentN)+'</div></div>'+
+  '</div>'+
+  '<div class="st">Oxirgi harakatlar</div>'+(S.ops.slice(0,5).map(histH).join('')||emH('📋',"Harakatlar yo'q"))+
+  (low.length?'<div class="st" style="color:var(--w)">⚠️ Kam qolgan</div>'+low.map(function(p){return'<div class="pc" onclick="openDet(\''+p.id+'\')">'+pcIn(p)+'</div>';}).join(''):'');
+}
+
+// ── PRODUCTS ───────────────────────────────────
+function pgProd(){return'<div class="srch"><span>🔍</span><input id="si" type="text" placeholder="Qidirish..."></div><div id="fl2">'+filtP()+'</div>';}
+function filtP(){var q=((ge('si')||{}).value||'').toLowerCase();var list=q?S.products.filter(function(p){return p.name.toLowerCase().indexOf(q)>=0||(p.cat||'').toLowerCase().indexOf(q)>=0;}):S.products;if(!list.length)return emH('📦','Mahsulot topilmadi');return list.map(function(p){return'<div class="pc" onclick="openDet(\''+p.id+'\')">'+pcIn(p)+'</div>';}).join('');}
+function pcIn(p){var thr=p.minQty||gC().thr,c=p.qty<=thr?'low':p.qty<=thr*2?'mid':'ok';return'<div class="pi">'+(p.icon||'📦')+'</div><div style="flex:1;min-width:0"><div class="pn">'+p.name+'</div><div class="pct">'+(p.cat||'')+' '+(p.qty<=thr?'⚠️':'')+'</div></div><div><div class="pq '+c+'">'+p.qty+'</div><div class="pu">'+(p.unit||'dona')+'</div></div>';}
+
+// ── OPS ────────────────────────────────────────
+function pgOps(){var isAdm=S.user.role==='admin'||S.user.role==='manager';var list=isAdm?S.ops:S.ops.filter(function(h){return h.user===S.user.login||h.user===S.user.name;});var note=isAdm?'':'<div class="note-b">📌 Siz faqat <b>o\'z harakatlaringizni</b> ko\'rasiz.</div>';if(!list.length)return note+emH('📋',"Harakatlar yo'q");return note+'<div class="st">'+(isAdm?'Barcha harakatlar':'Mening harakatlarim')+'</div>'+list.map(histH).join('');}
+function histH(h){var isIn=h.type==='kirim';return'<div class="hi"><div class="'+(isIn?'d-in':'d-out')+'"></div><div class="hi-i"><div class="hi-n">'+h.product+'</div><div class="hi-m">'+h.user+' • '+h.date+(h.note?' • '+h.note:'')+'</div></div><div class="hi-q '+(isIn?'qin':'qout')+'">'+(isIn?'+':'-')+h.qty+'</div></div>';}
+
+// ── STAFF ──────────────────────────────────────
+function pgStf(){if(!S.staff.length)return emH('👥',"Xodimlar yo'q");return'<div class="st">Xodimlar ro\'yxati</div>'+S.staff.map(function(s){var i=s.name.split(' ').map(function(w){return w[0]||'';}).join('').slice(0,2);return'<div class="scd"><div class="sav2">'+i+'</div><div style="flex:1"><div class="sn">'+s.name+'</div><div class="sr2">'+(s.role||'')+' • '+(s.phone||'')+'</div></div><div class="sbg">'+(s.level||'Xodim')+'</div></div>';}).join('');}
+
+// ── HR MODULE ──────────────────────────────────
+function pgHR(){
+  var isAdm=S.user.role==='admin'||S.user.role==='manager';
+  var h='';
+  if(isAdm){
+    h+='<div style="display:flex;gap:8px;margin-bottom:14px">'+
+      '<button class="btn '+(S.hrView==='check'?'btn-g':'btn-s')+'" style="flex:1;margin-top:0" onclick="setHRV(\'check\')">✅ Belgilash</button>'+
+      '<button class="btn '+(S.hrView==='report'?'btn-p':'btn-s')+'" style="flex:1;margin-top:0" onclick="setHRV(\'report\')">📊 Hisobot</button>'+
+    '</div>';
+  }
+  if(!isAdm||S.hrView==='check')h+=hrCheckin();
+  if(isAdm&&S.hrView==='report')h+=hrReport();
+  return h;
+}
+function setHRV(v){S.hrView=v;render('hr');}
+
+// Check-in panel
+function hrCheckin(){
+  var u=S.user,cfg=gC(),todA=gTA(u.login);
+  var now=new Date(),ts=p2(now.getHours())+':'+p2(now.getMinutes());
+  var today=td();
+  var stHTML,b1,b2;
+  if(!todA){
+    stHTML='<div class="ci-status cs-none">⬜ Hali kelmagan</div>';
+    b1='<button class="ci-btn ci-in" onclick="doIn()"><span class="ci-ico">🟢</span><span>KELISH</span></button>';
+    b2='<button class="ci-btn ci-dis" disabled><span class="ci-ico">🔴</span><span>KETISH</span></button>';
+  }else if(todA.timeIn&&!todA.timeOut){
+    stHTML='<div class="ci-status cs-in">✅ Ishda — '+todA.timeIn+' dan</div>';
+    b1='<button class="ci-btn ci-dis" disabled><span class="ci-ico">✅</span><span>KELDI: '+todA.timeIn+'</span></button>';
+    b2='<button class="ci-btn ci-out" onclick="doOut()"><span class="ci-ico">🔴</span><span>KETISH</span></button>';
+  }else{
+    var hrs=calcH(todA.timeIn,todA.timeOut);
+    stHTML='<div class="ci-status cs-done">✅ '+hrs+' soat ishlandi</div>';
+    b1='<button class="ci-btn ci-dis" disabled><span class="ci-ico">✅</span><span>'+todA.timeIn+'</span></button>';
+    b2='<button class="ci-btn ci-dis" disabled><span class="ci-ico">✅</span><span>'+todA.timeOut+'</span></button>';
+  }
+  var now2=new Date();
+  var h='<div class="ci-card">'+
+    '<div class="ci-time" id="clk">'+ts+'</div>'+
+    '<div class="ci-date">'+today+' • '+MONTHS[now2.getMonth()]+' '+now2.getFullYear()+'</div>'+
+    stHTML+
+    '<div class="ci-btns">'+b1+b2+'</div></div>';
+  h+='<div class="st">'+MONTHS[now2.getMonth()]+' '+now2.getFullYear()+' — Mening davomatim</div>';
+  h+=miniCal(u.login,now2.getFullYear(),now2.getMonth());
+  var st=mStats(u.login,now2.getFullYear(),now2.getMonth());
+  h+='<div class="sg" style="margin-top:14px">'+
+    '<div class="sc sg2"><div class="sl">Keldi</div><div class="sv">'+st.pr+'</div></div>'+
+    '<div class="sc sw"><div class="sl">Kechikdi</div><div class="sv">'+st.lt+'</div></div>'+
+    '<div class="sc sr"><div class="sl">Kelmadi</div><div class="sv">'+st.ab+'</div></div>'+
+    '<div class="sc"><div class="sl">Soat</div><div class="sv sv-sm">'+st.hrs+'h</div></div>'+
+  '</div>';
+  return h;
+}
+
+function tickClock(){
+  var el=ge('clk');if(!el)return;
+  var n=new Date();el.textContent=p2(n.getHours())+':'+p2(n.getMinutes())+':'+p2(n.getSeconds());
+  setTimeout(tickClock,1000);
+}
+function doIn(){
+  var now=new Date(),ts=p2(now.getHours())+':'+p2(now.getMinutes());
+  var cfg=gC(),late=ts>(cfg.ws||'09:00');
+  sTA(S.user.login,{timeIn:ts,timeOut:null,status:late?'late':'present',note:''});
+  toast2(late?'⚠️ Kechikib keldi — '+ts:'✅ Keldi — '+ts);render('hr');
+}
+function doOut(){
+  var now=new Date(),ts=p2(now.getHours())+':'+p2(now.getMinutes());
+  var cur=gTA(S.user.login)||{};cur.timeOut=ts;sTA(S.user.login,cur);
+  toast2('👋 Ketdi — '+ts+' ('+calcH(cur.timeIn,ts)+' soat)');render('hr');
+}
+
+// Mini calendar
+function miniCal(login,year,month){
+  var att=gA(),today=td();
+  var first=new Date(year,month,1).getDay();
+  var dim=new Date(year,month+1,0).getDate();
+  first=(first+6)%7;
+  var h='<div class="cal">';
+  WDAYS.forEach(function(d){h+='<div class="cdn">'+d+'</div>';});
+  for(var i=0;i<first;i++)h+='<div class="cd cd-e"></div>';
+  for(var d=1;d<=dim;d++){
+    var ds=year+'-'+p2(month+1)+'-'+p2(d);
+    var dow=new Date(year,month,d).getDay();
+    var isWe=dow===0||dow===6,isFut=ds>today;
+    var cls='cd';if(ds===today)cls+=' cd-t';
+    if(isFut){h+='<div class="'+cls+' cd-f">'+d+'</div>';continue;}
+    if(isWe){h+='<div class="'+cls+' cd-w">'+d+'</div>';continue;}
+    var rec=att[ds]&&att[ds][login];
+    if(!rec)cls+=' cd-a';
+    else if(rec.status==='late')cls+=' cd-l';
+    else if(rec.status==='absent'||rec.status==='sick'||rec.status==='vacation')cls+=' cd-a';
+    else cls+=' cd-p';
+    h+='<div class="'+cls+'">'+d+'</div>';
+  }
+  h+='</div>';
+  h+='<div class="leg">'+
+    '<div class="li"><div class="ld" style="background:rgba(48,209,88,.5)"></div>Keldi</div>'+
+    '<div class="li"><div class="ld" style="background:rgba(255,159,10,.5)"></div>Kechikdi</div>'+
+    '<div class="li"><div class="ld" style="background:rgba(255,55,95,.4)"></div>Kelmadi</div>'+
+    '<div class="li"><div class="ld" style="background:var(--s2)"></div>Dam olish</div>'+
+  '</div>';
+  return h;
+}
+
+// Month stats for user
+function mStats(login,year,month){
+  var att=gA(),today=td();
+  var dim=new Date(year,month+1,0).getDate();
+  var pr=0,lt=0,ab=0,mins=0;
+  for(var d=1;d<=dim;d++){
+    var ds=year+'-'+p2(month+1)+'-'+p2(d);
+    if(ds>today)break;
+    var dow=new Date(year,month,d).getDay();
+    if(dow===0||dow===6)continue;
+    var rec=att[ds]&&att[ds][login];
+    if(!rec){ab++;}
+    else if(rec.status==='late'){lt++;}
+    else if(rec.status==='absent'||rec.status==='vacation'||rec.status==='sick'){ab++;}
+    else{pr++;}
+    if(rec&&rec.timeIn&&rec.timeOut)mins+=calcM(rec.timeIn,rec.timeOut);
+  }
+  return{pr:pr,lt:lt,ab:ab,hrs:Math.round(mins/60)};
+}
+
+// Admin report
+function hrReport(){
+  var users=gU(),year=S.hrY,month=S.hrM;
+  var h='<div class="ms">'+
+    '<button class="mn" onclick="chgHRM(-1)">◀</button>'+
+    '<div class="ml">'+MONTHS[month]+' '+year+'</div>'+
+    '<button class="mn" onclick="chgHRM(1)">▶</button></div>';
+
+  // Summary table
+  h+='<div class="st">Umumiy hisobot</div>';
+  h+='<div class="stbl">'+
+    '<div class="sr hd">'+
+      '<div class="sr-av"></div>'+
+      '<div class="sr-hd">Xodim</div>'+
+      '<div class="sr-hn" style="color:var(--g)">✅</div>'+
+      '<div class="sr-hn" style="color:var(--w)">⚠️</div>'+
+      '<div class="sr-hn" style="color:var(--r)">❌</div>'+
+      '<div class="sr-hn" style="color:var(--b)">⏱️</div>'+
+    '</div>';
+
+  var rows=[];
+  users.forEach(function(u){
+    var st=mStats(u.login,year,month);
+    var total=st.pr+st.lt+st.ab;
+    var pct=total>0?Math.round((st.pr+st.lt)/total*100):0;
+    rows.push({u:u,st:st,pct:pct});
+  });
+  rows.sort(function(a,b){return b.pct-a.pct;});
+
+  rows.forEach(function(row,idx){
+    var role=ROLES[row.u.role]||ROLES.viewer;
+    var bc=row.pct>=90?'var(--g)':row.pct>=70?'var(--w)':'var(--r)';
+    h+='<div class="sr">'+
+      '<div class="sr-av" style="background:'+role.col+'18;border:1px solid '+role.col+'33">'+row.u.avatar+'</div>'+
+      '<div style="flex:1;min-width:0">'+
+        '<div style="font-weight:700;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">'+row.u.name+'</div>'+
+        '<div class="pw"><div class="pb" style="width:'+row.pct+'%;background:'+bc+'"></div></div>'+
+        '<div style="font-size:10px;color:'+bc+'">'+row.pct+'%</div>'+
+      '</div>'+
+      '<div class="sr-n" style="color:var(--g)">'+row.st.pr+'</div>'+
+      '<div class="sr-n" style="color:var(--w)">'+row.st.lt+'</div>'+
+      '<div class="sr-n" style="color:var(--r)">'+row.st.ab+'</div>'+
+      '<div class="sr-n" style="color:var(--b)">'+row.st.hrs+'h</div>'+
+    '</div>';
+  });
+  h+='</div>';
+
+  // Per-employee detailed
+  h+='<div class="st">Xodim bo\'yicha batafsil</div>';
+  rows.forEach(function(row){
+    var role=ROLES[row.u.role]||ROLES.viewer;
+    var bc=row.pct>=90?'var(--g)':row.pct>=70?'var(--w)':'var(--r)';
+    h+='<div class="att-row">'+
+      '<div class="att-top">'+
+        '<div class="att-av" style="background:'+role.col+'18;border:1px solid '+role.col+'33">'+row.u.avatar+'</div>'+
+        '<div style="flex:1">'+
+          '<div class="att-nm">'+row.u.name+'</div>'+
+          '<div class="att-rl"><span style="color:'+role.col+'">'+role.icon+' '+role.name+'</span> &nbsp;•&nbsp; @'+row.u.login+'</div>'+
+        '</div>'+
+        '<button class="ub ub-e" onclick="openManAtt(\''+row.u.login+'\')">✏️ Belgilash</button>'+
+      '</div>'+
+      '<div class="att-bars">'+
+        '<div class="att-b"><div class="att-bl">Keldi</div><div class="att-bv c-g">'+row.st.pr+'</div></div>'+
+        '<div class="att-b"><div class="att-bl">Kechikdi</div><div class="att-bv c-w">'+row.st.lt+'</div></div>'+
+        '<div class="att-b"><div class="att-bl">Kelmadi</div><div class="att-bv c-r">'+row.st.ab+'</div></div>'+
+        '<div class="att-b"><div class="att-bl">Soat</div><div class="att-bv c-b">'+row.st.hrs+'h</div></div>'+
+      '</div>'+
+      miniCal(row.u.login,year,month)+
+    '</div>';
+  });
+
+  // Today quick mark
+  h+='<div class="st">Bugun ('+td()+') — tez belgilash</div>';
+  var att2=gA(),todAtt=att2[td()]||{};
+  users.forEach(function(u){
+    var role=ROLES[u.role]||ROLES.viewer;
+    var rec=todAtt[u.login];
+    var si,sc;
+    if(!rec){si='❌ Kelmagan';sc='var(--r)';}
+    else if(rec.status==='present'){si='✅ '+rec.timeIn+(rec.timeOut?' → '+rec.timeOut:'...');sc='var(--g)';}
+    else if(rec.status==='late'){si='⚠️ Kechikdi — '+rec.timeIn+(rec.timeOut?' → '+rec.timeOut:'...');sc='var(--w)';}
+    else{si='🔴 '+rec.status;sc='var(--m)';}
+    h+='<div style="background:var(--s1);border:1px solid var(--bd2);border-radius:12px;padding:12px;margin-bottom:7px;display:flex;align-items:center;gap:10px">'+
+      '<div class="att-av" style="background:'+role.col+'18;width:38px;height:38px">'+u.avatar+'</div>'+
+      '<div style="flex:1"><div style="font-weight:700;font-size:13px">'+u.name+'</div>'+
+      '<div style="font-size:11px;color:'+sc+';margin-top:2px">'+si+'</div></div>'+
+      '<button class="ub ub-e" onclick="openManAtt(\''+u.login+'\')">✏️</button></div>';
+  });
+  return h;
+}
+
+function chgHRM(d){S.hrM+=d;if(S.hrM>11){S.hrM=0;S.hrY++;}if(S.hrM<0){S.hrM=11;S.hrY--;}render('hr');}
+
+function openManAtt(login){
+  var users=gU(),u=null;
+  for(var i=0;i<users.length;i++){if(users[i].login===login){u=users[i];break;}}
+  if(!u)return;
+  var ex=gTA(login)||{};
+  ge('m1t').textContent='📅 Davomat — '+u.name+' ('+td()+')';
+  ge('m1b').innerHTML=
+    '<div class="fg"><label class="fl">Holat</label>'+
+      '<select class="fi" id="fas">'+
+        '<option value="present"'+(ex.status==='present'?' selected':'')+'>✅ Keldi</option>'+
+        '<option value="late"'+(ex.status==='late'?' selected':'')+'>⚠️ Kechikdi</option>'+
+        '<option value="absent"'+(ex.status==='absent'?' selected':'')+'>❌ Kelmadi</option>'+
+        '<option value="vacation"'+(ex.status==='vacation'?' selected':'')+'>🏖️ Ta\'til</option>'+
+        '<option value="sick"'+(ex.status==='sick'?' selected':'')+'>🤒 Kasal</option>'+
+      '</select></div>'+
+    '<div class="fg"><label class="fl">Kelish vaqti</label><input class="fi" id="fat" type="time" value="'+(ex.timeIn||gC().ws||'09:00')+'"></div>'+
+    '<div class="fg"><label class="fl">Ketish vaqti</label><input class="fi" id="fot" type="time" value="'+(ex.timeOut||gC().we||'18:00')+'"></div>'+
+    '<div class="fg" style="margin-bottom:0"><label class="fl">Izoh</label><input class="fi" id="fnt" value="'+(ex.note||'')+'" placeholder="Ixtiyoriy..."></div>'+
+    '<button class="btn btn-g" onclick="saveManAtt(\''+login+'\')">💾 Saqlash</button>'+
+    '<button class="btn btn-s" style="margin-top:8px" onclick="cM(\'M1\')">Bekor qilish</button>';
+  oM('M1');
+}
+function saveManAtt(login){
+  var st=(ge('fas')||{value:'present'}).value;
+  var noTime=st==='absent'||st==='vacation'||st==='sick';
+  var rec={status:st,timeIn:noTime?null:(ge('fat')||{value:''}).value,timeOut:noTime?null:(ge('fot')||{value:''}).value,note:(ge('fnt')||{value:''}).value};
+  sTA(login,rec);cM('M1');render('hr');toast2('✅ Davomat saqlandi');
+}
+
+// ── SETTINGS ───────────────────────────────────
+function pgSet(){
+  var isAdm=S.user.role==='admin',users=gU(),perms=gP(),cfg=gC();
+  var h='';
+  // My password
+  h+='<div class="sb"><div class="sb-h"><div class="sb-ic" style="background:rgba(0,223,180,.1)">👤</div><div><div class="sb-t">Mening profilim</div><div class="sb-s">Parolni o\'zgartirish</div></div></div>'+
+    '<div class="fg"><label class="fl">Yangi parol</label><div class="pw-wrap"><input class="fi" id="snp" type="password" placeholder="Yangi parol..."><span class="eye" onclick="tpw(\'snp\',this)">👁</span></div></div>'+
+    '<div class="fg" style="margin-bottom:0"><label class="fl">Tasdiqlash</label><div class="pw-wrap"><input class="fi" id="scp" type="password" placeholder="Qaytadan..."><span class="eye" onclick="tpw(\'scp\',this)">👁</span></div></div>'+
+    '<button class="btn btn-g" onclick="chPw()">🔐 Yangilash</button></div>';
+
+  if(!isAdm)return h;
+
+  // Users
+  h+='<div class="sb"><div class="sb-h"><div class="sb-ic" style="background:rgba(10,132,255,.1)">👤</div><div><div class="sb-t">Foydalanuvchilar ('+users.length+'/5)</div><div class="sb-s">Login va parol boshqaruvi</div></div></div>'+
+    users.map(uRowH).join('');
+  if(users.length<5)h+='<button class="add-btn" onclick="openUM(null)">＋ Yangi foydalanuvchi qo\'shish</button>';
+  h+='</div>';
+
+  // Permissions
+  h+='<div class="sb"><div class="sb-h"><div class="sb-ic" style="background:rgba(191,90,242,.1)">🔀</div><div><div class="sb-t">Sahifa ruxsatlari — ON/OFF</div><div class="sb-s">Har rol uchun sahifalarni boshqaring</div></div></div>'+
+    Object.keys(ROLES).map(function(k){return rolePH(k,ROLES[k],users,perms);}).join('')+'</div>';
+
+  // Work time
+  h+='<div class="sb"><div class="sb-h"><div class="sb-ic" style="background:rgba(255,159,10,.1)">⏰</div><div><div class="sb-t">Ish vaqti</div><div class="sb-s">Kechikish chegarasi</div></div></div>'+
+    '<div class="fg"><label class="fl">Ish boshlanishi (norm)</label><input class="fi" id="sws" type="time" value="'+(cfg.ws||'09:00')+'"></div>'+
+    '<div class="fg" style="margin-bottom:0"><label class="fl">Ish tugashi (norm)</label><input class="fi" id="swe" type="time" value="'+(cfg.we||'18:00')+'"></div>'+
+    '<button class="btn btn-g" onclick="saveWT()">💾 Saqlash</button></div>';
+
+  // Google Sheets
+  h+='<div class="sb"><div class="sb-h"><div class="sb-ic" style="background:rgba(0,223,180,.1)">🔗</div><div><div class="sb-t">Google Sheets ulanish</div><div class="sb-s">Ma\'lumotlar bazasi</div></div></div>'+
+    '<div class="cnote">📌 Jadval nomlari: <code>Mahsulotlar</code>, <code>Harakatlar</code>, <code>Xodimlar</code></div>'+
+    '<div class="fg"><label class="fl">Apps Script URL</label><input class="fi" id="surl" type="url" placeholder="https://script.google.com/..." value="'+cfg.url+'"></div>'+
+    '<div class="fg"><label class="fl">Ombor nomi</label><input class="fi" id="swn" value="'+cfg.wn+'"></div>'+
+    '<div class="fg" style="margin-bottom:0"><label class="fl">Kam qolgan chegarasi</label><input class="fi" id="sthr" type="number" value="'+cfg.thr+'"></div>'+
+    '<button class="btn btn-g" onclick="saveCfg2()">💾 Saqlash</button>'+
+    '<button class="btn btn-s" style="margin-top:8px" onclick="showSc()">📄 Apps Script kodi</button></div>';
+
+  // Danger
+  h+='<div class="dz"><div class="dz-t">⚠️ Xavfli zona</div><div class="dz-s">Barcha mahsulot va harakatlarni o\'chirish.</div><button class="btn btn-d" onclick="clrAll()">🗑️ Barcha ma\'lumotlarni tozalash</button></div>';
+  return h;
+}
+
+function uRowH(u){var r=ROLES[u.role]||ROLES.viewer,me=u.id===S.user.id;return'<div class="ur"><div class="uav2" style="background:'+r.col+'18;border:1px solid '+r.col+'33">'+u.avatar+'</div><div class="ui"><div class="un">'+u.name+(me?' <span style="font-size:10px;color:var(--a)">(Siz)</span>':'')+'</div><div class="ul">@'+u.login+' &nbsp;•&nbsp; <span style="color:'+r.col+'">'+r.icon+' '+r.name+'</span></div></div><div class="ua"><button class="ub ub-e" onclick="openUM(\''+u.id+'\')">✏️</button>'+(me?'':'<button class="ub ub-d" onclick="delU(\''+u.id+'\')">🗑️</button>')+'</div></div>';}
+
+function rolePH(rk,role,users,perms){
+  var cnt=users.filter(function(u){return u.role===rk;}).length;
+  var isA=rk==='admin',rp=perms[rk]||DP[rk]||{};
+  var h='<div class="rc"><div class="rc-t"><div class="rc-l"><span style="font-size:22px">'+role.icon+'</span><div><div style="font-weight:700;font-size:13px;color:'+role.col+'">'+role.name+'</div><div style="font-size:10px;color:var(--m)">'+cnt+' foydalanuvchi</div></div></div>'+(isA?'<span class="full-b">✦ To\'liq kirish</span>':'')+'</div>';
+  if(!isA){h+='<div class="tg">'+CP.map(function(pid){var pg=null;PAGES.forEach(function(p){if(p.id===pid)pg=p;});if(!pg)return'';var on=!!rp[pid];return'<div class="ti'+(on?' ton':'')+'"><div class="tlb">'+pg.icon+' '+pg.lbl+'</div><label class="sw"><input type="checkbox"'+(on?' checked':'')+' onchange="togP(\''+rk+'\',\''+pid+'\',this.checked)"><span class="sl2"></span></label></div>';}).join('')+'</div>';}
+  else h+='<div style="font-size:12px;color:var(--m)">Admin barcha bo\'limlarga kirish huquqiga ega.</div>';
+  return h+'</div>';
+}
+
+function togP(rk,pg,val){var p=gP();if(!p[rk])p[rk]=JSON.parse(JSON.stringify(DP[rk]||{}));p[rk][pg]=val;sP(p);toast2((ROLES[rk]&&ROLES[rk].name)+': '+pg+' '+(val?'✅ yoqildi':'🔴 o\'chirildi'));if(S.user.role===rk)buildTabs();render('set');}
+function saveCfg2(){var c={url:(ge('surl')||{value:''}).value.trim(),wn:(ge('swn')||{value:'Asosiy ombor'}).value.trim()||'Asosiy ombor',thr:parseInt((ge('sthr')||{value:10}).value)||10,ws:gC().ws||'09:00',we:gC().we||'18:00'};sC(c);ge('hr2').textContent=(ROLES[S.user.role]&&ROLES[S.user.role].name||'')+' • '+c.wn;toast2('✅ Saqlandi');}
+function saveWT(){var cfg=gC();cfg.ws=(ge('sws')||{value:'09:00'}).value;cfg.we=(ge('swe')||{value:'18:00'}).value;sC(cfg);toast2('✅ Ish vaqti saqlandi');}
+function chPw(){var np=(ge('snp')||{value:''}).value.trim(),cp=(ge('scp')||{value:''}).value.trim();if(!np){toast2('❌ Yangi parol kiriting',1);return;}if(np!==cp){toast2('❌ Parollar mos kelmadi',1);return;}if(np.length<3){toast2('❌ Kamida 3 belgi',1);return;}var users=gU();for(var i=0;i<users.length;i++){if(users[i].id===S.user.id){users[i].password=np;if(S.user.id===users[i].id){S.user=users[i];ls('ob_ss',{id:S.user.id,login:S.user.login});}break;}}sU(users);toast2('✅ Parol yangilandi');if(ge('snp'))ge('snp').value='';if(ge('scp'))ge('scp').value='';}
+function clrAll(){if(!confirm("Barcha ma'lumotlarni o'chirmoqchimisiz?"))return;S.products=[];S.ops=[];S.staff=[];toast2('🗑️ Tozalandi');render(S.tab);}
+
+// ── ADMIN PANEL ────────────────────────────────
+function pgAdm(){var users=gU();return'<div class="note-b">ℹ️ Barcha boshqaruv <b>Sozlamalar</b> bo\'limida mavjud.</div><div class="st">Foydalanuvchilar</div>'+users.map(function(u){var r=ROLES[u.role]||ROLES.viewer,me=u.id===S.user.id;return'<div class="scd"><div class="sav2" style="background:'+r.col+'22;color:var(--t);font-size:22px">'+u.avatar+'</div><div style="flex:1"><div class="sn">'+u.name+(me?' <span style="font-size:10px;color:var(--a)">(Siz)</span>':'')+'</div><div class="sr2">@'+u.login+' • <span style="color:'+r.col+'">'+r.name+'</span></div></div><div class="ua"><button class="ub ub-e" onclick="openUM(\''+u.id+'\')">✏️</button>'+(me?'':'<button class="ub ub-d" onclick="delU(\''+u.id+'\')">🗑️</button>')+'</div></div>';}).join('')+(users.length<5?'<button class="btn btn-g" style="margin-top:4px" onclick="openUM(null)">＋ Foydalanuvchi qo\'shish</button>':'');}
+
+// ── USER CRUD ──────────────────────────────────
+function openUM(uid){
+  var users=gU(),u=null;if(uid){for(var i=0;i<users.length;i++){if(users[i].id===uid){u=users[i];break;}}}
+  ge('m1t').textContent=u?'✏️ Foydalanuvchini tahrirlash':'👤 Yangi foydalanuvchi';
+  var ro=Object.keys(ROLES).map(function(k){return'<option value="'+k+'"'+(u&&u.role===k?' selected':'')+'>'+ROLES[k].icon+' '+ROLES[k].name+'</option>';}).join('');
+  ge('m1b').innerHTML=
+    '<div class="fg"><label class="fl">Avatar</label>'+
+      '<div class="avp">'+AVS.map(function(a){return'<span class="avo'+(u&&u.avatar===a?' sel':'')+'" onclick="pickAv(\''+a+'\',this)">'+a+'</span>';}).join('')+'</div>'+
+      '<input type="hidden" id="fav" value="'+(u?u.avatar:'👤')+'"></div>'+
+    '<div class="fg"><label class="fl">Ism Familiya *</label><input class="fi" id="fnm" value="'+(u?u.name:'')+'" placeholder="Aliyev Jamshid"></div>'+
+    '<div class="fg"><label class="fl">Login *</label><input class="fi" id="flg" value="'+(u?u.login:'')+'" placeholder="user1" autocomplete="off"></div>'+
+    '<div class="fg"><label class="fl">Parol '+(u?'(bo\'sh = o\'zgarmaydi)':'*')+'</label>'+
+      '<div class="pw-wrap"><input class="fi" id="fpw" type="password" placeholder="••••••"><span class="eye" onclick="tpw(\'fpw\',this)">👁</span></div></div>'+
+    '<div class="fg" style="margin-bottom:0"><label class="fl">Rol *</label><select class="fi" id="frl">'+ro+'</select></div>'+
+    '<button class="btn btn-g" onclick="saveU(\''+( uid||'')+'\')">💾 Saqlash</button>'+
+    '<button class="btn btn-s" style="margin-top:8px" onclick="cM(\'M1\')">Bekor qilish</button>';
+  oM('M1');
+}
+function pickAv(av,el2){ge('fav').value=av;document.querySelectorAll('.avo').forEach(function(x){x.classList.remove('sel');});el2.classList.add('sel');}
+function saveU(eid){
+  var users=gU();
+  var name=(ge('fnm')||{value:''}).value.trim(),login=(ge('flg')||{value:''}).value.trim().toLowerCase(),pw=(ge('fpw')||{value:''}).value,role=(ge('frl')||{value:'worker'}).value,avatar=(ge('fav')||{value:'👤'}).value||'👤';
+  if(!name||!login){toast2('❌ Ism va login majburiy',1);return;}
+  if(!eid&&!pw){toast2('❌ Parol majburiy',1);return;}
+  if(pw&&pw.length<3){toast2('❌ Kamida 3 belgi',1);return;}
+  var dup=null;users.forEach(function(u){if(u.login===login&&u.id!==eid)dup=u;});
+  if(dup){toast2('❌ Bu login band',1);return;}
+  if(!eid&&users.length>=5){toast2('❌ Maksimum 5 foydalanuvchi',1);return;}
+  if(eid){for(var i=0;i<users.length;i++){if(users[i].id===eid){users[i].name=name;users[i].login=login;users[i].role=role;users[i].avatar=avatar;if(pw)users[i].password=pw;if(users[i].id===S.user.id){S.user=users[i];ls('ob_ss',{id:S.user.id,login:S.user.login});}break;}}}
+  else users.push({id:'U'+Date.now(),name:name,login:login,password:pw,role:role,avatar:avatar});
+  sU(users);cM('M1');render(S.tab);toast2('✅ Foydalanuvchi saqlandi');
+}
+function delU(uid){if(!confirm("O'chirmoqchimisiz?"))return;sU(gU().filter(function(u){return u.id!==uid;}));render(S.tab);toast2('🗑️ O\'chirildi');}
+
+// ── PRODUCT / OP / STAFF MODALS ────────────────
+function onFab(){if(S.tab==='prod')openPM(null);else if(S.tab==='ops')openOM();else if(S.tab==='stf')openSM();else if(S.tab==='hr')openManAtt(S.user.login);else openOM();}
+
+function openDet(pid){
+  var p=null;S.products.forEach(function(x){if(x.id===pid)p=x;});if(!p)return;
+  var thr=p.minQty||gC().thr;
+  ge('m1t').textContent=(p.icon||'📦')+' '+p.name;
+  ge('m1b').innerHTML=
+    '<div class="sg" style="margin-bottom:14px">'+
+      '<div class="sc"><div class="sl">Mavjud</div><div class="sv" style="color:'+(p.qty<=thr?'var(--r)':'var(--a)')+'">'+p.qty+'</div></div>'+
+      '<div class="sc sw"><div class="sl">Min. chegara</div><div class="sv">'+thr+'</div></div>'+
+    '</div>'+
+    '<div style="color:var(--m);font-size:13px;line-height:2.2;margin-bottom:14px">📂 Kategoriya: <b style="color:var(--t)">'+(p.cat||'—')+'</b><br>📐 Birlik: <b style="color:var(--t)">'+(p.unit||'dona')+'</b></div>'+
+    (can('ops')?'<button class="btn btn-g" onclick="cM(\'M1\');goTab(\'ops\');openOM()">📋 Harakat qo\'shish</button>':'')+
+    '<button class="btn btn-s" style="margin-top:8px" onclick="openPM(\''+p.id+'\')">✏️ Tahrirlash</button>'+
+    '<button class="btn btn-d" onclick="delP(\''+p.id+'\')">🗑️ O\'chirish</button>'+
+    '<button class="btn btn-s" style="margin-top:8px" onclick="cM(\'M1\')">Yopish</button>';
+  oM('M1');
+}
+function openPM(pid){
+  var p=null;if(pid)S.products.forEach(function(x){if(x.id===pid)p=x;});
+  ge('m1t').textContent=p?'✏️ Mahsulot':'📦 Yangi mahsulot';
+  var units=['dona','m','kg','litr','qop','metr'];
+  ge('m1b').innerHTML=
+    '<div class="fg"><label class="fl">Nomi *</label><input class="fi" id="fnm" value="'+(p?p.name:'')+'" placeholder="Sim 4mm"></div>'+
+    '<div class="fg"><label class="fl">Kategoriya</label><input class="fi" id="fct" value="'+(p?p.cat||'':'')+'" placeholder="Elektr"></div>'+
+    '<div class="fg"><label class="fl">Miqdor</label><input class="fi" id="fqt" type="number" value="'+(p?p.qty:0)+'"></div>'+
+    '<div class="fg"><label class="fl">Birlik</label><select class="fi" id="fun">'+units.map(function(u){return'<option'+(p&&p.unit===u?' selected':'')+'>'+u+'</option>';}).join('')+'</select></div>'+
+    '<div class="fg"><label class="fl">Min. miqdor</label><input class="fi" id="fmn" type="number" value="'+(p?p.minQty||gC().thr:gC().thr)+'"></div>'+
+    '<div class="fg" style="margin-bottom:0"><label class="fl">Emoji belgisi</label><input class="fi" id="fic" value="'+(p?p.icon:'📦')+'" style="font-size:18px"></div>'+
+    '<button class="btn btn-g" onclick="saveP(\''+( pid||'')+'\')">💾 Saqlash</button>'+
+    '<button class="btn btn-s" style="margin-top:8px" onclick="cM(\'M1\')">Bekor qilish</button>';
+  oM('M1');
+}
+function openOM(){
+  S.opType='kirim';ge('m1t').textContent="📋 Harakat qo'shish";
+  var po=S.products.map(function(p){return'<option value="'+p.name+'">'+p.name+' ('+p.qty+' '+(p.unit||'dona')+')</option>';}).join('');
+  ge('m1b').innerHTML=
+    '<div class="ogt"><div class="ogb ain" id="obi" onclick="sOT(\'kirim\')">⬇️ Kirim</div><div class="ogb" id="obo" onclick="sOT(\'chiqim\')">⬆️ Chiqim</div></div>'+
+    '<div class="fg"><label class="fl">Mahsulot *</label><select class="fi" id="fpr"><option value="">— tanlang —</option>'+po+'</select></div>'+
+    '<div class="fg"><label class="fl">Miqdor *</label><input class="fi" id="fqt" type="number" min="1" placeholder="0"></div>'+
+    '<div class="fg" style="margin-bottom:0"><label class="fl">Izoh</label><input class="fi" id="fno" placeholder="Ixtiyoriy izoh"></div>'+
+    '<button class="btn btn-g" onclick="saveO()">✅ Saqlash</button>'+
+    '<button class="btn btn-s" style="margin-top:8px" onclick="cM(\'M1\')">Bekor qilish</button>';
+  oM('M1');
+}
+function openSM(){
+  ge('m1t').textContent='👷 Yangi xodim';
+  ge('m1b').innerHTML=
+    '<div class="fg"><label class="fl">Ism Familiya *</label><input class="fi" id="fnm" placeholder="Aliyev Jamshid"></div>'+
+    '<div class="fg"><label class="fl">Lavozim</label><select class="fi" id="frl"><option>Omborchi</option><option>Yordamchi</option><option>Haydovchi</option><option>Boshqaruvchi</option></select></div>'+
+    '<div class="fg"><label class="fl">Daraja</label><select class="fi" id="flv"><option>Oddiy</option><option>Katta</option><option>Bosh</option></select></div>'+
+    '<div class="fg" style="margin-bottom:0"><label class="fl">Telefon</label><input class="fi" id="fph" type="tel" placeholder="+998901234567"></div>'+
+    '<button class="btn btn-g" onclick="saveSt()">💾 Saqlash</button>'+
+    '<button class="btn btn-s" style="margin-top:8px" onclick="cM(\'M1\')">Bekor qilish</button>';
+  oM('M1');
+}
+
+// ── SAVE FUNCTIONS ─────────────────────────────
+function saveP(pid){
+  var name=(ge('fnm')||{value:''}).value.trim();if(!name){toast2('❌ Nom kiriting',1);return;}
+  var p={id:pid||'P'+Date.now(),name:name,cat:(ge('fct')||{value:''}).value.trim(),qty:parseInt((ge('fqt')||{value:0}).value)||0,unit:(ge('fun')||{value:'dona'}).value,minQty:parseInt((ge('fmn')||{value:10}).value)||gC().thr,icon:(ge('fic')||{value:'📦'}).value.trim()||'📦'};
+  if(pid){for(var i=0;i<S.products.length;i++){if(S.products[i].id===pid){S.products[i]=p;break;}}}else S.products.unshift(p);
+  push2('saveProduct',p);cM('M1');render('prod');toast2('✅ Mahsulot saqlandi');
+}
+function delP(pid){S.products=S.products.filter(function(p){return p.id!==pid;});cM('M1');render('prod');toast2('🗑️ O\'chirildi');}
+function saveO(){
+  var product=(ge('fpr')||{value:''}).value,qty=parseInt((ge('fqt')||{value:0}).value);
+  if(!product){toast2('❌ Mahsulot tanlang',1);return;}
+  if(!qty||qty<1){toast2('❌ Miqdor kiriting',1);return;}
+  if(S.opType==='chiqim'){var pr=null;S.products.forEach(function(p){if(p.name===product)pr=p;});if(pr&&pr.qty<qty){toast2('❌ Yetarli mahsulot yo\'q',1);return;}}
+  var op={id:'H'+Date.now(),type:S.opType,product:product,qty:qty,user:S.user.login,date:td(),note:(ge('fno')||{value:''}).value.trim()};
+  S.ops.unshift(op);
+  S.products.forEach(function(p){if(p.name===product){p.qty+=S.opType==='kirim'?qty:-qty;if(p.qty<0)p.qty=0;}});
+  push2('saveOperation',op);cM('M1');render(S.tab);toast2(S.opType==='kirim'?'✅ Kirim saqlandi':'✅ Chiqim saqlandi');
+}
+function saveSt(){
+  var name=(ge('fnm')||{value:''}).value.trim();if(!name){toast2('❌ Ism kiriting',1);return;}
+  var s={id:'S'+Date.now(),name:name,role:(ge('frl')||{value:'Omborchi'}).value,level:(ge('flv')||{value:'Oddiy'}).value,phone:(ge('fph')||{value:''}).value.trim()};
+  S.staff.unshift(s);push2('saveStaff',s);cM('M1');render('stf');toast2('✅ Xodim qo\'shildi');
+}
+function sOT(t){S.opType=t;ge('obi').className='ogb'+(t==='kirim'?' ain':'');ge('obo').className='ogb'+(t==='chiqim'?' aout':'');}
+
+// ── MODALS ─────────────────────────────────────
+function oM(id){ge(id).classList.add('open');}
+function cM(id){ge(id).classList.remove('open');}
+document.addEventListener('click',function(e){if(e.target.classList.contains('mov'))cM(e.target.id);});
+
+// ── APPS SCRIPT ────────────────────────────────
+function showSc(){ge('sc2').textContent=getScript();oM('M2');}
+function cpScript(){navigator.clipboard.writeText(getScript()).then(function(){toast2('✅ Nusxa olindi');});}
+function getScript(){return ge('gsCode').textContent;}
+
+// ── UTILS ──────────────────────────────────────
+function ge(id){return document.getElementById(id);}
+function emH(icon,txt){return'<div class="emp"><div class="emp-i">'+icon+'</div><div class="emp-t">'+txt+'</div></div>';}
+function toast2(msg,err){var t=ge('toast');t.textContent=msg;t.className='toast'+(err?' err':'');t.classList.add('show');setTimeout(function(){t.classList.remove('show');},2800);}
+
+// ── INIT ───────────────────────────────────────
+window.onload=function(){
+  if(window.Telegram&&window.Telegram.WebApp){Telegram.WebApp.ready();Telegram.WebApp.expand();}
+  ge('lp').addEventListener('keydown',function(e){if(e.key==='Enter')doLogin();});
+  ge('lu').addEventListener('keydown',function(e){if(e.key==='Enter')doLogin();});
+  if(tryAuto())boot();
+};
+</script>
+
+<pre id="gsCode" style="display:none">// ═══════════════════════════════════════════════════════════════
+//  OmborBot — Google Apps Script (Backend)
+//  Versiya: 2.0  |  Muallif: OmborBot
+// ───────────────────────────────────────────────────────────────
+//  O'RNATISH:
+//  1. Google Sheets oching (yangi yoki mavjud)
+//  2. Extensions → Apps Script → bu kodni joylashtiring
+//  3. Deploy → New deployment → Web app
+//     - Execute as: Me
+//     - Who has access: Anyone
+//  4. URL ni nusxa oling → OmborBot Sozlamalar bo'limiga kiriting
+// ═══════════════════════════════════════════════════════════════
+
+// ── JSON RESPONSE ────────────────────────────────────────────────
+function json(data) {
+  return ContentService
+    .createTextOutput(JSON.stringify(data))
+    .setMimeType(ContentService.MimeType.JSON);
+}
+
+// ── SHEET NAMES ─────────────────────────────────────────────────
+var SHEETS = {
+  products:   'Mahsulotlar',
+  operations: 'Harakatlar',
+  staff:      'Xodimlar',
+  attendance: 'Davomat'
+};
+
+// ── COLUMN DEFINITIONS ──────────────────────────────────────────
+var COLS = {
+  products:   ['id', 'name', 'cat', 'qty', 'unit', 'icon', 'minQty'],
+  operations: ['id', 'type', 'product', 'qty', 'user', 'date', 'note'],
+  staff:      ['id', 'name', 'role', 'level', 'phone'],
+  attendance: ['date', 'login', 'status', 'timeIn', 'timeOut', 'note']
+};
+
+// ── GET: fetch all data ──────────────────────────────────────────
+function doGet(e) {
+  try {
+    var action = e.parameter.action || 'getAll';
+
+    if (action === 'getAll') {
+      return json(getAllData());
+    }
+
+    if (action === 'getAttendance') {
+      var month = e.parameter.month || ''; // e.g. "2024-01"
+      return json(getAttendance(month));
+    }
+
+    if (action === 'getProducts') {
+      return json({ products: getSheetData(SHEETS.products, COLS.products) });
+    }
+
+    if (action === 'getOperations') {
+      return json({ history: getSheetData(SHEETS.operations, COLS.operations) });
+    }
+
+    return json({ error: 'Unknown action: ' + action });
+
+  } catch (err) {
+    return json({ error: err.toString() });
+  }
+}
+
+// ── POST: save data ──────────────────────────────────────────────
+function doPost(e) {
+  try {
+    var data = JSON.parse(e.postData.contents);
+    var action = data.action;
+
+    if (action === 'saveProduct')    return json(saveProduct(data));
+    if (action === 'deleteProduct')  return json(deleteProduct(data));
+    if (action === 'saveOperation')  return json(saveOperation(data));
+    if (action === 'saveStaff')      return json(saveStaff(data));
+    if (action === 'deleteStaff')    return json(deleteStaff(data));
+    if (action === 'saveAttendance') return json(saveAttendance(data));
+    if (action === 'bulkAttendance') return json(bulkAttendance(data));
+
+    return json({ error: 'Unknown action: ' + action });
+
+  } catch (err) {
+    return json({ error: err.toString() });
+  }
+}
+
+// ── GET ALL DATA ─────────────────────────────────────────────────
+function getAllData() {
+  return {
+    products:   getSheetData(SHEETS.products,   COLS.products),
+    history:    getSheetData(SHEETS.operations, COLS.operations),
+    staff:      getSheetData(SHEETS.staff,       COLS.staff),
+    attendance: getAttendanceAll()
+  };
+}
+
+// ── READ SHEET → array of objects ───────────────────────────────
+function getSheetData(sheetName, keys) {
+  var ss = SpreadsheetApp.getActiveSpreadsheet();
+  var sheet = ss.getSheetByName(sheetName);
+  if (!sheet) return [];
+
+  var values = sheet.getDataRange().getValues();
+  if (values.length &lt;= 1) return []; // only header
+
+  return values.slice(1).map(function(row) {
+    var obj = {};
+    keys.forEach(function(key, i) {
+      var val = row[i];
+      // Convert numbers back to number type
+      obj[key] = (val === '' || val === null || val === undefined) ? '' : val;
+    });
+    return obj;
+  }).filter(function(obj) {
+    // Skip empty rows
+    return obj[keys[0]] !== '';
+  });
+}
+
+// ── GET SHEET (or create if missing) ────────────────────────────
+function getOrCreateSheet(name, headers) {
+  var ss = SpreadsheetApp.getActiveSpreadsheet();
+  var sheet = ss.getSheetByName(name);
+  if (!sheet) {
+    sheet = ss.insertSheet(name);
+    sheet.appendRow(headers);
+    // Style header row
+    var headerRange = sheet.getRange(1, 1, 1, headers.length);
+    headerRange.setBackground('#1a1a2e');
+    headerRange.setFontColor('#00dfb4');
+    headerRange.setFontWeight('bold');
+    sheet.setFrozenRows(1);
+  }
+  return sheet;
+}
+
+// ── FIND ROW BY ID ───────────────────────────────────────────────
+function findRowById(sheet, id, colIndex) {
+  colIndex = colIndex || 0;
+  var values = sheet.getDataRange().getValues();
+  for (var i = 1; i &lt; values.length; i++) {
+    if (String(values[i][colIndex]) === String(id)) return i + 1; // 1-based row
+  }
+  return -1;
+}
+
+// ════════════════════════════════════════════════════════════════
+//  PRODUCTS
+// ════════════════════════════════════════════════════════════════
+
+function saveProduct(d) {
+  var sheet = getOrCreateSheet(SHEETS.products, COLS.products);
+  var row = [
+    d.id, d.name, d.cat || '',
+    Number(d.qty) || 0,
+    d.unit || 'dona',
+    d.icon || '📦',
+    Number(d.minQty) || 10
+  ];
+
+  var existing = findRowById(sheet, d.id);
+  if (existing &gt; 0) {
+    sheet.getRange(existing, 1, 1, row.length).setValues([row]);
+  } else {
+    sheet.appendRow(row);
+  }
+
+  return { status: 'ok', id: d.id };
+}
+
+function deleteProduct(d) {
+  var sheet = getOrCreateSheet(SHEETS.products, COLS.products);
+  var rowIdx = findRowById(sheet, d.id);
+  if (rowIdx &gt; 0) sheet.deleteRow(rowIdx);
+  return { status: 'ok', deleted: d.id };
+}
+
+// ════════════════════════════════════════════════════════════════
+//  OPERATIONS (HARAKATLAR)
+// ════════════════════════════════════════════════════════════════
+
+function saveOperation(d) {
+  var sheet = getOrCreateSheet(SHEETS.operations, COLS.operations);
+
+  // Check duplicate
+  var existing = findRowById(sheet, d.id);
+  if (existing &gt; 0) return { status: 'ok', skipped: true };
+
+  sheet.appendRow([
+    d.id, d.type, d.product,
+    Number(d.qty) || 0,
+    d.user, d.date, d.note || ''
+  ]);
+
+  // Update product quantity in Mahsulotlar sheet
+  updateProductQty(d.product, d.type, Number(d.qty));
+
+  return { status: 'ok', id: d.id };
+}
+
+function updateProductQty(productName, type, qty) {
+  var ss = SpreadsheetApp.getActiveSpreadsheet();
+  var sheet = ss.getSheetByName(SHEETS.products);
+  if (!sheet) return;
+
+  var values = sheet.getDataRange().getValues();
+  for (var i = 1; i &lt; values.length; i++) {
+    if (String(values[i][1]) === String(productName)) {
+      var current = Number(values[i][3]) || 0;
+      var newQty = type === 'kirim' ? current + qty : Math.max(0, current - qty);
+      sheet.getRange(i + 1, 4).setValue(newQty);
+      break;
+    }
+  }
+}
+
+// ════════════════════════════════════════════════════════════════
+//  STAFF (XODIMLAR)
+// ════════════════════════════════════════════════════════════════
+
+function saveStaff(d) {
+  var sheet = getOrCreateSheet(SHEETS.staff, COLS.staff);
+  var row = [d.id, d.name, d.role || '', d.level || '', d.phone || ''];
+
+  var existing = findRowById(sheet, d.id);
+  if (existing &gt; 0) {
+    sheet.getRange(existing, 1, 1, row.length).setValues([row]);
+  } else {
+    sheet.appendRow(row);
+  }
+
+  return { status: 'ok', id: d.id };
+}
+
+function deleteStaff(d) {
+  var sheet = getOrCreateSheet(SHEETS.staff, COLS.staff);
+  var rowIdx = findRowById(sheet, d.id);
+  if (rowIdx &gt; 0) sheet.deleteRow(rowIdx);
+  return { status: 'ok', deleted: d.id };
+}
+
+// ════════════════════════════════════════════════════════════════
+//  ATTENDANCE (DAVOMAT)
+//  Columns: date | login | status | timeIn | timeOut | note
+// ════════════════════════════════════════════════════════════════
+
+function getAttendanceAll() {
+  var rows = getSheetData(SHEETS.attendance, COLS.attendance);
+  // Convert flat rows → nested object { "2024-01-15": { "admin": {...} } }
+  var result = {};
+  rows.forEach(function(r) {
+    var date = r.date;
+    var login = r.login;
+    if (!date || !login) return;
+    if (!result[date]) result[date] = {};
+    result[date][login] = {
+      status:  r.status  || 'present',
+      timeIn:  r.timeIn  || '',
+      timeOut: r.timeOut || '',
+      note:    r.note    || ''
+    };
+  });
+  return result;
+}
+
+function getAttendance(month) {
+  var rows = getSheetData(SHEETS.attendance, COLS.attendance);
+  var result = {};
+  rows.forEach(function(r) {
+    if (month &amp;&amp; String(r.date).indexOf(month) !== 0) return;
+    var date = r.date, login = r.login;
+    if (!date || !login) return;
+    if (!result[date]) result[date] = {};
+    result[date][login] = {
+      status:  r.status  || 'present',
+      timeIn:  r.timeIn  || '',
+      timeOut: r.timeOut || '',
+      note:    r.note    || ''
+    };
+  });
+  return result;
+}
+
+function saveAttendance(d) {
+  // d = { date, login, status, timeIn, timeOut, note }
+  var sheet = getOrCreateSheet(SHEETS.attendance, COLS.attendance);
+  var values = sheet.getDataRange().getValues();
+
+  // Find existing row for this date+login
+  var existingRow = -1;
+  for (var i = 1; i &lt; values.length; i++) {
+    if (String(values[i][0]) === String(d.date) &amp;&amp;
+        String(values[i][1]) === String(d.login)) {
+      existingRow = i + 1;
+      break;
+    }
+  }
+
+  var row = [
+    d.date,
+    d.login,
+    d.status  || 'present',
+    d.timeIn  || '',
+    d.timeOut || '',
+    d.note    || ''
+  ];
+
+  if (existingRow &gt; 0) {
+    sheet.getRange(existingRow, 1, 1, row.length).setValues([row]);
+  } else {
+    sheet.appendRow(row);
+  }
+
+  return { status: 'ok', date: d.date, login: d.login };
+}
+
+// Bulk save: save multiple attendance records at once
+// d = { records: [ {date, login, status, timeIn, timeOut, note}, ... ] }
+function bulkAttendance(d) {
+  if (!d.records || !d.records.length) return { status: 'ok', saved: 0 };
+  d.records.forEach(function(rec) { saveAttendance(rec); });
+  return { status: 'ok', saved: d.records.length };
+}
+
+// ════════════════════════════════════════════════════════════════
+//  MONTHLY REPORT — server-side calculation
+//  Returns summary stats for each user for a given month
+// ════════════════════════════════════════════════════════════════
+
+function getMonthlyReport(year, month) {
+  var ss = SpreadsheetApp.getActiveSpreadsheet();
+  var attSheet = ss.getSheetByName(SHEETS.attendance);
+  if (!attSheet) return {};
+
+  var ym = year + '-' + (month &lt; 10 ? '0' + month : '' + month);
+  var rows = getSheetData(SHEETS.attendance, COLS.attendance);
+  var report = {};
+
+  rows.forEach(function(r) {
+    if (String(r.date).indexOf(ym) !== 0) return;
+    var login = r.login;
+    if (!login) return;
+    if (!report[login]) report[login] = { present: 0, late: 0, absent: 0, totalMins: 0 };
+
+    var st = r.status || 'present';
+    if (st === 'present')  report[login].present++;
+    else if (st === 'late') report[login].late++;
+    else                    report[login].absent++;
+
+    if (r.timeIn &amp;&amp; r.timeOut) {
+      var a = r.timeIn.split(':'), b = r.timeOut.split(':');
+      report[login].totalMins += (+b[0] * 60 + +b[1]) - (+a[0] * 60 + +a[1]);
+    }
+  });
+
+  // Convert totalMins → hours
+  Object.keys(report).forEach(function(login) {
+    report[login].totalHours = Math.round(report[login].totalMins / 60);
+    delete report[login].totalMins;
+  });
+
+  return report;
+}
+
+// ════════════════════════════════════════════════════════════════
+//  UTILITY: Setup all sheets with headers
+//  Run this once manually from Apps Script editor
+// ════════════════════════════════════════════════════════════════
+
+function setupSheets() {
+  getOrCreateSheet(SHEETS.products,   COLS.products);
+  getOrCreateSheet(SHEETS.operations, COLS.operations);
+  getOrCreateSheet(SHEETS.staff,      COLS.staff);
+  getOrCreateSheet(SHEETS.attendance, COLS.attendance);
+
+  SpreadsheetApp.getActiveSpreadsheet()
+    .toast('✅ Barcha varaqlar yaratildi!', 'OmborBot Setup', 5);
+}
+
+// ════════════════════════════════════════════════════════════════
+//  TEST FUNCTION — run from editor to test
+// ════════════════════════════════════════════════════════════════
+
+function testScript() {
+  // Test save product
+  saveProduct({ id: 'TEST1', name: 'Test mahsulot', cat: 'Test', qty: 10, unit: 'dona', icon: '📦', minQty: 5 });
+
+  // Test save attendance
+  saveAttendance({ date: '2024-01-15', login: 'admin', status: 'present', timeIn: '09:00', timeOut: '18:00', note: '' });
+  saveAttendance({ date: '2024-01-15', login: 'user1', status: 'late',    timeIn: '09:45', timeOut: '18:00', note: 'Marshrutka kech keldi' });
+  saveAttendance({ date: '2024-01-16', login: 'user1', status: 'absent',  timeIn: '',      timeOut: '',      note: 'Kasal' });
+
+  // Test get all
+  var data = getAllData();
+  Logger.log('Products: '    + data.products.length);
+  Logger.log('Operations: '  + data.history.length);
+  Logger.log('Staff: '       + data.staff.length);
+  Logger.log('Attendance dates: ' + Object.keys(data.attendance).length);
+
+  SpreadsheetApp.getActiveSpreadsheet().toast('✅ Test muvaffaqiyatli!', 'OmborBot Test', 5);
+}
+</pre>
+</body>
+</html>
